@@ -596,13 +596,141 @@
       border-bottom: 1px solid var(--border-hairline);
       color: var(--text-primary);
     }
+
+    /* Systematic Tutorial View Styles */
+    .tutorial-view {
+      display: none;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .tutorial-hero {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px 22px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-hairline);
+    }
+    .tutorial-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .tut-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tut-pill:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .tut-pill.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #FFFFFF;
+    }
+    .tut-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 28px 30px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .tut-chap-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      background: #EBF5FF;
+      padding: 3px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+    }
+    .tut-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .tut-lead {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-top: 4px;
+    }
+    .tut-svg-wrap {
+      background: #FAFAFC;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      overflow-x: auto;
+    }
+    .tut-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      min-width: 680px;
+      display: block;
+    }
+    .svg-node-click {
+      cursor: pointer;
+      transition: opacity 0.18s;
+    }
+    .svg-node-click:hover {
+      opacity: 0.86;
+    }
+    .tut-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 820px) { .tut-grid-2 { grid-template-columns: 1fr; } }
+    .tut-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+    .tut-box-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .tut-box-body {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .ind-inline-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-blue);
+      background: #EBF5FF;
+      padding: 1px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 0 2px;
+    }
+    .ind-inline-chip:hover { background: #D6EAFF; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand-group">
       <span class="brand-name">Macro &amp; Barbell</span>
-      <span class="brand-meta" id="topMetaText">基准期 2026-12 · 32 项中美官方权威数据</span>
+      <span class="brand-meta" id="topMetaText">基准期 2026-12 · 36 项中美官方权威数据</span>
       <span class="brand-meta brand-meta-time" id="topTimeText" onclick="openDataInfoDrawer()" title="点击查看各数据源实际取数日期与口径"></span>
     </div>
     <div class="top-controls">
@@ -611,7 +739,6 @@
         <button class="seg-btn" id="btnRaw" onclick="setSmooth('raw')">原始数据</button>
       </div>
       <button class="btn-pill" id="btnEventToggle" onclick="toggleEvents()">历史拐点线：开启</button>
-      <button class="btn-pill" onclick="openTransmissionDrawer()">中美传导逻辑</button>
       <button class="btn-pill primary" onclick="openWechatDrawer()">微信告警规则</button>
     </div>
   </header>
@@ -621,18 +748,21 @@
   <div class="shell">
     <aside class="sidebar">
       <div class="search-wrap">
-        <input type="text" id="searchInput" class="search-input" oninput="renderCards()" placeholder="搜索指标或数据来源..." />
+        <input type="text" id="searchInput" class="search-input" oninput="onSearchInput()" placeholder="搜索指标或数据来源..." />
       </div>
       <div class="nav-section-title">核心视图</div>
       <div id="navCore"></div>
       <div class="nav-divider"></div>
       <div class="nav-section-title">六大传导模块</div>
       <div id="navModules"></div>
+      <div class="nav-divider"></div>
+      <div class="nav-section-title">实战认知体系</div>
+      <div id="navTutorial"></div>
     </aside>
 
     <main class="main-col">
       <!-- Quantitative Market Thermometer -->
-      <section class="thermometer-panel">
+      <section class="thermometer-panel" id="thermoSection">
         <div class="thermo-top">
           <div class="thermo-title-group">
             <h1 class="thermo-title">双核市场温度计与调仓模型</h1>
@@ -644,13 +774,16 @@
       </section>
 
       <!-- Indicator Cards Section -->
-      <section style="display:flex; flex-direction:column; gap:16px;">
+      <section id="cardsSection" style="display:flex; flex-direction:column; gap:16px;">
         <div class="section-bar">
           <h2 class="section-heading" id="secHeading">重点关注</h2>
           <span class="section-count" id="secCount"></span>
         </div>
         <div class="cards-grid" id="cardsGrid"></div>
       </section>
+
+      <!-- Systematic Macro Tutorial View -->
+      <section class="tutorial-view" id="tutorialSection"></section>
     </main>
   </div>
 
@@ -715,6 +848,8 @@
       US_HY_SPREAD: { rightName: 'VIX恐慌指数', getRight: () => D.indicators['US_VIX_INDEX'].series, chartTag: 'CHART_VIX_HY' },
       CFTC_COT_SMART: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_VIX_HY' },
       CN_MARGIN_RATIO: { rightName: '沪深300指数', getRight: () => D.auxSeries['_AUX_CSI300'], chartTag: 'CHART_CN_MARGIN' },
+      CN_SSF_HOLDING: { rightName: '沪深300指数', getRight: () => D.auxSeries['_AUX_CSI300'], chartTag: 'CHART_CN_ERP' },
+      US_GURU_13F_CASH: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_US_LIQ_SPX' },
       ASSET_GOLD: { rightName: '10Y TIPS实际利率(%)', getRight: () => D.indicators['US_TIPS_10Y'].series, chartTag: 'CHART_GOLD_TIPS' },
       ASSET_BTC: { rightName: '美元净流动性(万亿)', getRight: () => D.indicators['US_NET_LIQ'].series, chartTag: 'CHART_BTC_LIQ' },
       ASSET_OIL: { rightName: '美国核心PCE(%)', getRight: () => D.indicators['US_CPI_PCE'].series, chartTag: 'CHART_OIL_CPI' },
@@ -853,13 +988,39 @@
           </button>
         `;
       }).join('');
+
+      document.getElementById('navTutorial').innerHTML = `
+        <button class="nav-btn ${currentCat === 'TUTORIAL' ? 'active' : ''}" onclick="switchCat('TUTORIAL')">
+          <span>宏观传导教程</span>
+          <span class="nav-badge">5章</span>
+        </button>
+      `;
+    }
+
+    function onSearchInput() {
+      const q = (document.getElementById('searchInput').value || '').trim();
+      if (q && currentCat === 'TUTORIAL') {
+        currentCat = 'ALL';
+        renderNav();
+      }
+      renderCards();
     }
 
     function switchCat(catId) {
       currentCat = catId;
       document.getElementById('searchInput').value = '';
       renderNav();
-      renderCards();
+      if (catId === 'TUTORIAL') {
+        document.getElementById('thermoSection').style.display = 'none';
+        document.getElementById('cardsSection').style.display = 'none';
+        document.getElementById('tutorialSection').style.display = 'flex';
+        renderTutorialView('ALL');
+      } else {
+        document.getElementById('thermoSection').style.display = '';
+        document.getElementById('cardsSection').style.display = 'flex';
+        document.getElementById('tutorialSection').style.display = 'none';
+        renderCards();
+      }
     }
 
     function renderCards() {
@@ -879,7 +1040,7 @@
         title = '近5年极端分位信号 (>=85% 或 <=15%)';
       } else if (currentCat === 'ALL') {
         list = all;
-        title = '全部 32 项官方指标';
+        title = `全部 ${all.length} 项官方指标`;
       } else {
         const m = D.modules.find(x => x.id === currentCat);
         list = all.filter(x => x.module === currentCat);
@@ -1008,6 +1169,65 @@
           <div class="info-label">跨市场传导机制</div>
           <div class="info-body">${ind.transmissionFormula}</div>
         </div>
+
+        ${indId === 'CN_SSF_HOLDING' && D.socialSecurityHoldings ? `
+          <div class="info-card" style="background:#F4F8FD; border-color:rgba(0,102,204,0.22);">
+            <div class="info-label" style="color:var(--accent-blue);">
+              全国社保基金最新季报重仓与增减仓明细（报告期：${D.socialSecurityHoldings.reportPeriod} · 沪深两市法定披露）
+            </div>
+            <div class="info-body" style="font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;">
+              ${D.socialSecurityHoldings.styleSummary}
+            </div>
+            <table class="factor-table">
+              <thead>
+                <tr><th>股票代码</th><th>简称</th><th>持有社保组合数</th><th>持仓市值(亿)</th><th>占流通股比</th><th>本季动作</th><th>增减股数(万股)</th></tr>
+              </thead>
+              <tbody>
+                ${(D.socialSecurityHoldings.topHoldings || []).map(r => {
+                  const actColor = (r.action === '增仓' || r.action === '新进') ? 'var(--signal-green)' : (r.action === '减仓' ? 'var(--signal-red)' : 'var(--text-secondary)');
+                  return `<tr>
+                    <td style="font-family:var(--font-mono);">${r.code}</td>
+                    <td style="font-weight:600;">${r.name}</td>
+                    <td style="font-family:var(--font-mono);">${r.fundCount} 家</td>
+                    <td style="font-family:var(--font-mono); font-weight:600;">${r.holdValueYi}</td>
+                    <td style="font-family:var(--font-mono);">${r.freeRatioPct}%</td>
+                    <td style="font-weight:700; color:${actColor};">${r.action}</td>
+                    <td style="font-family:var(--font-mono); color:${actColor};">${r.changeSharesWan > 0 ? '+' : ''}${r.changeSharesWan}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        ${indId === 'US_GURU_13F_CASH' && D.guru13FMonitor ? `
+          <div class="info-card" style="background:#FFFDF7; border-color:rgba(184,98,0,0.25);">
+            <div class="info-label" style="color:var(--signal-amber);">
+              全球殿堂级投资家 &amp; 网红风向标 SEC 13F 法定底牌监控（仅作风险提示 · 不计入双核温度计）
+            </div>
+            <div class="info-body" style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+              ${D.guru13FMonitor.disclaimer}
+            </div>
+            <div style="display:grid; gap:10px;">
+              ${(D.guru13FMonitor.gurus || []).map(g => `
+                <div style="padding:12px 14px; background:var(--bg-surface); border:1px solid var(--border-hairline); border-radius:8px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                    <div>
+                      <span style="font-size:13.5px; font-weight:700; color:var(--text-primary);">${g.name}</span>
+                      <span class="chip chip-neutral" style="margin-left:6px;">${g.category}</span>
+                    </div>
+                    <a href="${g.officialUrl}" target="_blank" rel="noopener" style="font-size:11.5px; color:var(--accent-blue); text-decoration:none; font-family:var(--font-mono);">
+                      SEC 披露日: ${g.filingDate} ↗
+                    </a>
+                  </div>
+                  <div style="font-size:12.5px; color:var(--text-primary); margin-top:6px;"><strong>核心底牌：</strong>${g.corePosition}</div>
+                  <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;"><strong>最新调仓：</strong>${g.latestMove}</div>
+                  <div style="font-size:12.5px; color:var(--signal-amber); font-weight:600; margin-top:4px;">${g.riskSignal}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
 
         <div class="info-card">
           <div class="info-label">历史重大拐点复盘 (${matchedEvents.length} 个关联坐标)</div>
@@ -1217,50 +1437,646 @@
       });
     }
 
-    function openTransmissionDrawer() {
-      drawerState = { type: 'trans', id: null };
-      document.getElementById('drawerSub').textContent = '跨市场宏观因果链条 · 按需查阅';
-      document.getElementById('drawerTitle').textContent = '美国金融指标如何传导至 A 股哑铃与多品种？';
+    let currentTutChap = 'ALL';
 
-      document.getElementById('drawerContent').innerHTML = `
-        <div class="info-card">
-          <div class="info-label" style="color:var(--accent-blue);">传导链一：全球无风险定价锚 → 中美科技股估值分母</div>
-          <div class="info-body">
-            1. <strong>源头：</strong>美国 CPI/核心PCE 与非农就业决定美联储联邦基金利率及缩表节奏。<br/>
-            2. <strong>管道：</strong>直接驱动 <strong>10Y 美债收益率</strong> 与 <strong>10Y TIPS 实际利率</strong>。<br/>
-            3. <strong>落点：</strong>全球长久期成长资产（纳指、A股科创50、AI算力）共用折现率逻辑；当 10Y 美债突破 4.6% 或 TIPS 突破 2.2% 时，科技股估值分母承压；利率回落时科技弹性释放。
+    function chipInd(id, label) {
+      const ind = D.indicators[id];
+      const val = ind ? `${ind.current}${ind.unit}` : '';
+      return `<span class="ind-inline-chip" onclick="openIndDrawer('${id}')">${label || (ind ? cleanShortTitle(ind.name) : id)} (${val}) ›</span>`;
+    }
+
+    function renderTutorialView(chap) {
+      if (chap) currentTutChap = chap;
+      const ind = D.indicators;
+      const qt = D.quantThermometer;
+
+      const tabs = [
+        { id: 'ALL', name: '全五章通览' },
+        { id: 'C1', name: '第1章 · 宏观四层水循环' },
+        { id: 'C2', name: '第2章 · 中国宽货币与宽信用' },
+        { id: 'C3', name: '第3章 · 美联储与跨洋高压链' },
+        { id: 'C4', name: '第4章 · 铜金油豆商品暗语' },
+        { id: 'C5', name: '第5章 · 每周定投决策与大师哨兵' }
+      ];
+
+      const show = (id) => currentTutChap === 'ALL' || currentTutChap === id;
+
+      document.getElementById('tutorialSection').innerHTML = `
+        <div class="tutorial-hero">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+            <div>
+              <span class="tut-chap-badge">MACRO &amp; BARBELL · 活体交互教科书</span>
+              <h1 style="font-size:24px; font-weight:700; letter-spacing:-0.02em; color:var(--text-primary);">
+                中美宏观传导与哑铃实战体系教程
+              </h1>
+              <p class="tut-lead">
+                告别财经博主的“单点碎片叙事”。这里用 5 张卡通拟人化传导图把 36 项中美官方指标串成一张完整的因果网——<strong>图中每个蓝色指标胶囊都绑定了今天（${D.meta.latestPeriod}）的最新真实读数，直接点击图上节点或胶囊即可滑出右侧 20 年历史趋势抽屉。</strong>
+              </p>
+            </div>
+          </div>
+          <div class="tutorial-tabs">
+            ${tabs.map(t => `
+              <button class="tut-pill ${currentTutChap === t.id ? 'active' : ''}" onclick="renderTutorialView('${t.id}')">${t.name}</button>
+            `).join('')}
           </div>
         </div>
 
-        <div class="info-card">
-          <div class="info-label" style="color:var(--signal-green);">传导链二：中美利差与国内低利率 → A 股红利低波底仓安全垫</div>
-          <div class="info-body">
-            1. <strong>源头：</strong>美联储高利率 vs 中国央行降息托底内需，导致 <strong>中美 10Y 国债利差深度倒挂 (-310bp)</strong>。<br/>
-            2. <strong>管道：</strong>国内 <strong>10Y 中债收益率下探至 1.56%</strong>，叠加铜金比处于低位，保险、养老金等长线机构面临固定收益“资产荒”。<br/>
-            3. <strong>落点：</strong>长线资金持续配置股息率约 4.9% 的 <strong>中证红利低波（股息利差高达 3.36%）</strong>，形成独立于海外波动的底仓安全垫。
-          </div>
-        </div>
-
-        <div class="info-card">
-          <div class="info-label" style="color:var(--signal-amber);">传导链三：美元净流动性与日元套利 → 标普500黑天鹅抄底扳机</div>
-          <div class="info-body">
-            1. <strong>源头：</strong>美元净流动性 (WALCL-TGA-RRP) 收缩，或日本央行加息引发 <strong>USD/JPY 套利交易平仓</strong>。<br/>
-            2. <strong>管道：</strong>7×24小时交易的 <strong>BTC</strong> 最先下跌预警 → <strong>CBOE VIX 恐慌指数飙破 30</strong>。<br/>
-            3. <strong>落点：</strong>此时核验 <strong>美国高收益企业债利差</strong>：若利差平稳（<4.5%），说明仅是流动性去杠杆“假摔错杀”；只要 <strong>场内标普500 ETF 溢价率 < 3.0%</strong>，即可分批动用备用金抄底。
-          </div>
-        </div>
-
-        <div class="info-card">
-          <div class="info-label">传导链四：跨资产八大品种的角色分工</div>
-          <div class="info-body">
-            • <strong>黄金 &amp; 10Y TIPS：</strong>主权信用对冲与实际利率反身性锚。<br/>
-            • <strong>铜博士 &amp; 铜金比：</strong>验证全球制造业、电力电网与 AI 硬件真实资本开支，铜金比直接决定防御还是进攻占优。<br/>
-            • <strong>WTI 原油 &amp; CBOT 大豆：</strong>工业通胀与国内农业/食品 CPI 的先行哨兵。<br/>
-            • <strong>BTC &amp; 美元指数 (DXY) &amp; USD/JPY：</strong>全球宏观流动性松紧与套利杠杆平仓的高敏试纸。
-          </div>
-        </div>
+        <div id="tutChap1" style="display:${show('C1') ? 'block' : 'none'};"></div>
+        <div id="tutChap2" style="display:${show('C2') ? 'block' : 'none'};"></div>
+        <div id="tutChap3" style="display:${show('C3') ? 'block' : 'none'};"></div>
+        <div id="tutChap4" style="display:${show('C4') ? 'block' : 'none'};"></div>
+        <div id="tutChap5" style="display:${show('C5') ? 'block' : 'none'};"></div>
       `;
-      showDrawer();
+
+      renderTutChap1();
+      renderTutChap2();
+      renderTutChap3();
+      renderTutChap4();
+      renderTutChap5();
+    }
+
+    function renderTutChap1() {
+      const ind = D.indicators;
+      const el = document.getElementById('tutChap1');
+      if (!el) return;
+      el.innerHTML = `
+        <article class="tut-card">
+          <div>
+            <span class="tut-chap-badge">CHAPTER 01 · 全景沙盘</span>
+            <h2 class="tut-title">宏观世界的「四层水循环系统」：为什么36个指标是一张网？</h2>
+            <p class="tut-lead">
+              把全球金融想象成一座<strong>四层梯级水电站</strong>：第1层是<strong>美联储老爷爷与中国央妈（水源水龙头）</strong>，第2层是<strong>国债收益率与汇率（主干输水管道）</strong>，第3层是<strong>通胀与就业（土壤湿度传感器）</strong>，第4层是<strong>你手里的哑铃资产与标普ETF（地面庄稼）</strong>。点击下方卡通图中的任意指标方框即可查看 20 年趋势。
+            </p>
+          </div>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="904" height="324" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+              <!-- Cartoon Character 1: Fed Grandpa (Top Left) -->
+              <g transform="translate(24,22)">
+                <rect x="0" y="0" width="185" height="92" rx="12" fill="#EBF5FF" stroke="#0066CC" stroke-width="1.5"/>
+                <circle cx="38" cy="40" r="20" fill="#FFE6CC" stroke="#1D1D1F" stroke-width="1.5"/>
+                <path d="M18 32 Q38 14 58 32" fill="#E5E7EB" stroke="#1D1D1F" stroke-width="1.4"/>
+                <circle cx="31" cy="39" r="4.5" fill="none" stroke="#1D1D1F" stroke-width="1.4"/>
+                <circle cx="45" cy="39" r="4.5" fill="none" stroke="#1D1D1F" stroke-width="1.4"/>
+                <line x1="35.5" y1="39" x2="40.5" y2="39" stroke="#1D1D1F" stroke-width="1.4"/>
+                <path d="M32 50 Q38 54 44 50" fill="none" stroke="#1D1D1F" stroke-width="1.4"/>
+                <text x="38" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0066CC">美联储水源</text>
+                <g class="svg-node-click" onclick="openIndDrawer('US_FED_RATE')">
+                  <rect x="70" y="14" width="104" height="30" rx="6" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="122" y="27" text-anchor="middle" font-size="10" fill="#515154">联邦利率水龙头</text>
+                  <text x="122" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#0066CC">${ind['US_FED_RATE'].current}% ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_NET_LIQ')">
+                  <rect x="70" y="50" width="104" height="30" rx="6" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="122" y="63" text-anchor="middle" font-size="10" fill="#515154">美元净流动性</text>
+                  <text x="122" y="75" text-anchor="middle" font-size="11" font-weight="700" fill="#0066CC">${ind['US_NET_LIQ'].current}万亿 ›</text>
+                </g>
+              </g>
+
+              <!-- Cartoon Character 2: PBOC Mama (Bottom Left) -->
+              <g transform="translate(24,136)">
+                <rect x="0" y="0" width="185" height="92" rx="12" fill="#FFF0F0" stroke="#D12424" stroke-width="1.5"/>
+                <circle cx="38" cy="40" r="20" fill="#FFE6CC" stroke="#1D1D1F" stroke-width="1.5"/>
+                <path d="M18 36 Q38 12 58 36" fill="#1D1D1F"/>
+                <circle cx="38" cy="18" r="7" fill="#D12424"/>
+                <circle cx="32" cy="40" r="2" fill="#1D1D1F"/>
+                <circle cx="44" cy="40" r="2" fill="#1D1D1F"/>
+                <path d="M32 49 Q38 55 44 49" fill="none" stroke="#D12424" stroke-width="1.5"/>
+                <text x="38" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="#D12424">中国央妈水源</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_LPR_DR007')">
+                  <rect x="70" y="14" width="104" height="30" rx="6" fill="#FFFFFF" stroke="#D12424"/>
+                  <text x="122" y="27" text-anchor="middle" font-size="10" fill="#515154">5Y LPR / 逆回购</text>
+                  <text x="122" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#D12424">${ind['CN_LPR_DR007'].current}% ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_M1_M2_DIFF')">
+                  <rect x="70" y="50" width="104" height="30" rx="6" fill="#FFFFFF" stroke="#D12424"/>
+                  <text x="122" y="63" text-anchor="middle" font-size="10" fill="#515154">M1-M2活钱剪刀差</text>
+                  <text x="122" y="75" text-anchor="middle" font-size="11" font-weight="700" fill="#D12424">${ind['CN_M1_M2_DIFF'].current}% ›</text>
+                </g>
+              </g>
+
+              <!-- Arrows Layer 1 -> Layer 2 -->
+              <path d="M212 68 L258 68" stroke="#0066CC" stroke-width="2.2" marker-end="url(#arrB)"/>
+              <path d="M212 182 L258 182" stroke="#D12424" stroke-width="2.2"/>
+
+              <!-- Layer 2: Bond & FX Pipes -->
+              <g transform="translate(262,22)">
+                <rect x="0" y="0" width="195" height="206" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1.5"/>
+                <text x="97" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#1D1D1F">第2层：债市定价锚与汇率管道</text>
+                <g class="svg-node-click" onclick="openIndDrawer('US_10Y_YIELD')">
+                  <rect x="16" y="36" width="163" height="44" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="97" y="54" text-anchor="middle" font-size="11" fill="#515154">全球定价之锚：10Y美债</text>
+                  <text x="97" y="71" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">${ind['US_10Y_YIELD'].current}% (${ind['US_10Y_YIELD'].percentile5Y}%分位) ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_US_SPREAD')">
+                  <rect x="16" y="90" width="163" height="44" rx="8" fill="#FFFFFF" stroke="#6E3FF3"/>
+                  <text x="97" y="108" text-anchor="middle" font-size="11" fill="#515154">跨洋水位差：中美10Y利差</text>
+                  <text x="97" y="125" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6E3FF3">${ind['CN_US_SPREAD'].current}% ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_10Y_YIELD')">
+                  <rect x="16" y="144" width="163" height="44" rx="8" fill="#FFFFFF" stroke="#D12424"/>
+                  <text x="97" y="162" text-anchor="middle" font-size="11" fill="#515154">国内无风险锚：10Y中债</text>
+                  <text x="97" y="179" text-anchor="middle" font-size="12.5" font-weight="700" fill="#D12424">${ind['CN_10Y_YIELD'].current}% (资产荒) ›</text>
+                </g>
+              </g>
+
+              <!-- Layer 3: Real Economy Thermostat -->
+              <g transform="translate(492,22)">
+                <rect x="0" y="0" width="185" height="206" rx="12" fill="#FFFDF7" stroke="#D97706" stroke-width="1.5"/>
+                <text x="92" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#B86200">第3层：实体冷暖传感器</text>
+                <g class="svg-node-click" onclick="openIndDrawer('US_CPI_PCE')">
+                  <rect x="14" y="38" width="157" height="42" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="92" y="55" text-anchor="middle" font-size="10.5" fill="#515154">美国核心PCE通胀</text>
+                  <text x="92" y="71" text-anchor="middle" font-size="12" font-weight="700" fill="#B86200">${ind['US_CPI_PCE'].current}% ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_UNRATE_SAHM')">
+                  <rect x="14" y="90" width="157" height="42" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="92" y="107" text-anchor="middle" font-size="10.5" fill="#515154">美国萨姆衰退指数</text>
+                  <text x="92" y="123" text-anchor="middle" font-size="12" font-weight="700" fill="#B86200">${ind['US_UNRATE_SAHM'].current}百分点 ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_PMI_INV')">
+                  <rect x="14" y="142" width="157" height="42" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="92" y="159" text-anchor="middle" font-size="10.5" fill="#515154">中国官方制造业PMI</text>
+                  <text x="92" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="#B86200">${ind['CN_PMI_INV'].current} ›</text>
+                </g>
+              </g>
+
+              <!-- Layer 4: Final Barbell & Assets -->
+              <g transform="translate(710,22)">
+                <rect x="0" y="0" width="186" height="206" rx="12" fill="#F3FAF6" stroke="#007A45" stroke-width="1.5"/>
+                <text x="93" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#007A45">第4层：哑铃与跨资产果实</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_DIV_SPREAD')">
+                  <rect x="14" y="38" width="158" height="42" rx="8" fill="#FFFFFF" stroke="#007A45"/>
+                  <text x="93" y="55" text-anchor="middle" font-size="10.5" fill="#515154">A股防守：红利股息利差</text>
+                  <text x="93" y="71" text-anchor="middle" font-size="12" font-weight="700" fill="#007A45">${ind['CN_DIV_SPREAD'].current}% ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_BARBELL_RATIO')">
+                  <rect x="14" y="90" width="158" height="42" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="93" y="107" text-anchor="middle" font-size="10.5" fill="#515154">A股进攻：红利/科技强弱比</text>
+                  <text x="93" y="123" text-anchor="middle" font-size="12" font-weight="700" fill="#0066CC">${ind['CN_BARBELL_RATIO'].current} ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_SPX_ETF_PREM')">
+                  <rect x="14" y="142" width="158" height="42" rx="8" fill="#FFFFFF" stroke="#B86200"/>
+                  <text x="93" y="159" text-anchor="middle" font-size="10.5" fill="#515154">美股定投：标普ETF溢价率</text>
+                  <text x="93" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="#B86200">+${ind['US_SPX_ETF_PREM'].current}% ›</text>
+                </g>
+              </g>
+
+              <!-- Feedback Loop Bottom Bar -->
+              <rect x="24" y="246" width="872" height="68" rx="10" fill="#F4F8FD" stroke="#B8D4F5"/>
+              <text x="460" y="272" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">
+                闭环反身性铁律：第3层(通胀/失业率)反向拧动第1层(央行水龙头) → 改变第2层(10Y国债分母) → 决定第4层(红利 vs 科技胜负)
+              </text>
+              <text x="460" y="296" text-anchor="middle" font-size="11.5" fill="#515154">
+                口诀：看央行定方向，看债市知松紧，看剪刀差辨真假，看分位数下重注。
+              </text>
+            </svg>
+          </div>
+          <div class="tut-grid-2">
+            <div class="tut-box">
+              <div class="tut-box-title">为什么普通人看财经博主越看越亏？</div>
+              <div class="tut-box-body">
+                因为博主每天只拿第3层的一个单点数据制造焦虑（比如某个月非农超预期、某个月CPI波动）。但真正决定你手里资产涨跌的，是<strong>第2层的国债收益率分母</strong>和<strong>第1层的净流动性总量</strong>。只要水池里的总水量（${chipInd('US_NET_LIQ','美元净流动性')}）和利差安全垫（${chipInd('CN_DIV_SPREAD','红利股息利差')}）没坏，单月噪音根本不改趋势。
+              </div>
+            </div>
+            <div class="tut-box">
+              <div class="tut-box-title">四层架构里的「领先」与「滞后」关系</div>
+              <div class="tut-box-body">
+                • <strong>最快反应（T+0）：</strong>7×24小时的 ${chipInd('ASSET_BTC','比特币')}、债市 ${chipInd('US_10Y_YIELD','10Y美债')} 与 ${chipInd('CN_10Y_YIELD','10Y中债')}。<br/>
+                • <strong>中期确认（1~3个月）：</strong>企业活钱 ${chipInd('CN_M1_M2_DIFF','M1-M2剪刀差')} 与工业需求 ${chipInd('ASSET_COPPER_GOLD','铜金比')}。<br/>
+                • <strong>最慢滞后（3~6个月）：</strong>失业率与CPI——等大众看懂CPI和失业率时，股市早就走完半程了。
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTutChap2() {
+      const ind = D.indicators;
+      const el = document.getElementById('tutChap2');
+      if (!el) return;
+      el.innerHTML = `
+        <article class="tut-card">
+          <div>
+            <span class="tut-chap-badge">CHAPTER 02 · 中国线精讲</span>
+            <h2 class="tut-title">为什么「央行放水 ≠ 全面牛市」？读懂宽货币向宽信用的惊险一跃</h2>
+            <p class="tut-lead">
+              央妈放水后，资金有两条截然不同的去向：如果企业和居民不敢借钱消费，钱就会<strong>淤积在银行间蓄水池里空转（催生资产荒与红利牛）</strong>；只有水管工把阀门拧开，让定期存款变成企业活期支票去建厂发工资，才会迎来<strong>M1-M2剪刀差转正与科技成长大牛市</strong>。
+            </p>
+          </div>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 920 310" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="904" height="294" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+              <!-- Left: PBOC Water Tank & Plumber Cartoon -->
+              <g transform="translate(26,38)">
+                <rect x="0" y="0" width="210" height="228" rx="12" fill="#F4F8FD" stroke="#0066CC" stroke-width="1.5"/>
+                <!-- Cartoon Plumber with Wrench -->
+                <circle cx="52" cy="54" r="20" fill="#FFE6CC" stroke="#1D1D1F" stroke-width="1.5"/>
+                <path d="M30 44 Q52 24 74 44 Z" fill="#0066CC" stroke="#1D1D1F" stroke-width="1.4"/>
+                <circle cx="45" cy="54" r="2.2" fill="#1D1D1F"/>
+                <circle cx="59" cy="54" r="2.2" fill="#1D1D1F"/>
+                <path d="M45 64 Q52 69 59 64" fill="none" stroke="#1D1D1F" stroke-width="1.4"/>
+                <text x="132" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#0066CC">第1步：央妈降息放水</text>
+                <text x="132" y="66" text-anchor="middle" font-size="10.5" fill="#515154">银行间蓄水池水位暴涨</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_LPR_DR007')">
+                  <rect x="16" y="92" width="178" height="40" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="105" y="108" text-anchor="middle" font-size="10.5" fill="#515154">5年期LPR房贷锚</text>
+                  <text x="105" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="#0066CC">${ind['CN_LPR_DR007'].current}% ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_PBOC_CAPITAL_TOOL')">
+                  <rect x="16" y="142" width="178" height="40" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="105" y="158" text-anchor="middle" font-size="10.5" fill="#515154">互换便利+回购再贷款</text>
+                  <text x="105" y="174" text-anchor="middle" font-size="12" font-weight="700" fill="#0066CC">${ind['CN_PBOC_CAPITAL_TOOL'].current}千亿 ›</text>
+                </g>
+                <text x="105" y="206" text-anchor="middle" font-size="10.5" fill="#86868B">水放出来了，但流去了哪条管子？</text>
+              </g>
+
+              <!-- Upper Pipe: Path A (Asset Famine -> Dividend Bull) -->
+              <path d="M240 100 L300 78" stroke="#007A45" stroke-width="3"/>
+              <g transform="translate(304,22)">
+                <rect x="0" y="0" width="586" height="122" rx="12" fill="#F3FAF6" stroke="#007A45" stroke-width="1.5"/>
+                <text x="18" y="25" font-size="13" font-weight="700" fill="#007A45">路径 A：钱淤在金融管道空转（宽货币 + 紧信用 = 资产荒 = 红利慢牛）</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_10Y_YIELD')">
+                  <rect x="18" y="38" width="170" height="68" rx="8" fill="#FFFFFF" stroke="#007A45"/>
+                  <text x="103" y="58" text-anchor="middle" font-size="11" fill="#515154">险资抢债 → 国债利率崩降</text>
+                  <text x="103" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#007A45">10Y中债 ${ind['CN_10Y_YIELD'].current}% ›</text>
+                  <text x="103" y="96" text-anchor="middle" font-size="10" fill="#86868B">近5年 ${ind['CN_10Y_YIELD'].percentile5Y}% 分位</text>
+                </g>
+                <text x="202" y="76" font-size="16" font-weight="700" fill="#007A45">→</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_DIV_SPREAD')">
+                  <rect x="218" y="38" width="175" height="68" rx="8" fill="#FFFFFF" stroke="#007A45"/>
+                  <text x="305" y="58" text-anchor="middle" font-size="11" fill="#515154">红利相对国债利差极厚</text>
+                  <text x="305" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#007A45">股息利差 ${ind['CN_DIV_SPREAD'].current}% ›</text>
+                  <text x="305" y="96" text-anchor="middle" font-size="10" fill="#86868B">安全垫基准 &gt; 3.0%</text>
+                </g>
+                <text x="406" y="76" font-size="16" font-weight="700" fill="#007A45">→</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_SSF_HOLDING')">
+                  <rect x="422" y="38" width="148" height="68" rx="8" fill="#FFFFFF" stroke="#007A45"/>
+                  <text x="496" y="58" text-anchor="middle" font-size="11" fill="#515154">社保与险资长钱抱团</text>
+                  <text x="496" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="#007A45">红利低波底仓占优 ›</text>
+                  <text x="496" y="96" text-anchor="middle" font-size="10" fill="#86868B">社保增仓比 ${ind['CN_SSF_HOLDING'].current}%</text>
+                </g>
+              </g>
+
+              <!-- Lower Pipe: Path B (Active Money -> Tech & Cyclical Bull) -->
+              <path d="M240 190 L300 212" stroke="#D97706" stroke-width="3"/>
+              <g transform="translate(304,162)">
+                <rect x="0" y="0" width="586" height="122" rx="12" fill="#FFFDF7" stroke="#D97706" stroke-width="1.5"/>
+                <text x="18" y="25" font-size="13" font-weight="700" fill="#B86200">路径 B：定期变活期流入实体（宽货币 → 宽信用 = 活钱出笼 = 科技弹性牛）</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_CREDIT_QUALITY')">
+                  <rect x="18" y="38" width="170" height="68" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="103" y="58" text-anchor="middle" font-size="11" fill="#515154">企业借长钱非票据冲量</text>
+                  <text x="103" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#B86200">社融成色 ${ind['CN_CREDIT_QUALITY'].current}% ›</text>
+                  <text x="103" y="96" text-anchor="middle" font-size="10" fill="#86868B">&gt;65% 代表真扩产</text>
+                </g>
+                <text x="202" y="76" font-size="16" font-weight="700" fill="#B86200">→</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_M1_M2_DIFF')">
+                  <rect x="218" y="38" width="175" height="68" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="305" y="58" text-anchor="middle" font-size="11" fill="#515154">定期存款搬家变企业活期</text>
+                  <text x="305" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#B86200">M1-M2 ${ind['CN_M1_M2_DIFF'].current}% ›</text>
+                  <text x="305" y="96" text-anchor="middle" font-size="10" fill="#86868B">剪刀差向上收敛转正</text>
+                </g>
+                <text x="406" y="76" font-size="16" font-weight="700" fill="#B86200">→</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_CPI_PPI_DIFF')">
+                  <rect x="422" y="38" width="148" height="68" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="496" y="58" text-anchor="middle" font-size="11" fill="#515154">工业品提价+盈利释放</text>
+                  <text x="496" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B86200">科技成长大幅跑赢 ›</text>
+                  <text x="496" y="96" text-anchor="middle" font-size="10" fill="#86868B">CPI-PPI差 ${ind['CN_CPI_PPI_DIFF'].current}%</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="tut-grid-2">
+            <div class="tut-box">
+              <div class="tut-box-title">读懂 M1-M2 剪刀差：A 股最核心的「资金活化温度计」</div>
+              <div class="tut-box-body">
+                • <strong>M1（狭义货币）：</strong>主要是企业活期存款——企业准备马上拿去买原材料、发奖金、投研发的“活钱”。<br/>
+                • <strong>M2（广义货币）：</strong>包含定期存款和居民储蓄——趴在银行里吃利息的“死钱”。<br/>
+                • <strong>实战铁律：</strong>当 ${chipInd('CN_M1_M2_DIFF','M1-M2剪刀差')} 为负且深度倒挂时，说明钱都在定期里，此时只配红利底仓；当剪刀差连续 3 个月向上收敛甚至上穿 0 轴（如 2009、2016、2020），必须果断加大哑铃右侧的科技进攻权重！
+              </div>
+            </div>
+            <div class="tut-box">
+              <div class="tut-box-title">如何识破「假社融」与「真宽信用」？</div>
+              <div class="tut-box-body">
+                不要只看社融总量新闻！一定要点开 ${chipInd('CN_CREDIT_QUALITY','中国社融结构成色')} 看<strong>「企业中长期贷款 + 政府债」占比</strong>：如果某月社融很高，但成色低于 55%，说明全是银行用短期票据冲量空转；只有成色站稳 65% 以上，配合 ${chipInd('CN_PMI_INV','官方制造业PMI')} 站上 50 荣枯线，才是真正的实体复苏。
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTutChap3() {
+      const ind = D.indicators;
+      const el = document.getElementById('tutChap3');
+      if (!el) return;
+      el.innerHTML = `
+        <article class="tut-card">
+          <div>
+            <span class="tut-chap-badge">CHAPTER 03 · 美国与跨洋传导精讲</span>
+            <h2 class="tut-title">美联储打喷嚏，如何通过「3条跨洋高压链」传导到A股科技与标普ETF？</h2>
+            <p class="tut-lead">
+              哪怕你只买A股科创/红利和场内标普500 ETF，也躲不开华尔街的三大引力场：<strong>① 10Y TIPS 实际利率（全球科技股估值地心引力）</strong>、<strong>② 美元净流动性抽水机（TGA财政发债与逆回购）</strong>、<strong>③ 日元套利冲浪客翻船（USD/JPY 闪崩引发的全球去杠杆黄金坑）</strong>。
+            </p>
+          </div>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 920 315" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="904" height="299" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+              <!-- Chain 1: Gravity Ball on Tech Valuation -->
+              <g transform="translate(24,22)">
+                <rect x="0" y="0" width="280" height="270" rx="12" fill="#EBF5FF" stroke="#0066CC" stroke-width="1.5"/>
+                <text x="140" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">高压链1：全球科技股估值地心引力</text>
+                <!-- Cartoon Weight Ball pulling down rocket -->
+                <circle cx="72" cy="78" r="22" fill="#1D1D1F"/>
+                <text x="72" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">分母铁球</text>
+                <path d="M105 78 L145 78" stroke="#0066CC" stroke-width="2"/>
+                <g class="svg-node-click" onclick="openIndDrawer('US_TIPS_10Y')">
+                  <rect x="148" y="52" width="116" height="52" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="206" y="72" text-anchor="middle" font-size="10.5" fill="#515154">10Y TIPS实际利率</text>
+                  <text x="206" y="92" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">${ind['US_TIPS_10Y'].current}% ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_10Y2Y_SPREAD')">
+                  <rect x="20" y="122" width="244" height="52" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="142" y="142" text-anchor="middle" font-size="10.5" fill="#515154">衰退预警器：美债10Y-2Y利差</text>
+                  <text x="142" y="162" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">${ind['US_10Y2Y_SPREAD'].current}% (解除倒挂盯防) ›</text>
+                </g>
+                <rect x="20" y="190" width="244" height="64" rx="8" fill="#FFFFFF" stroke="#B8D4F5"/>
+                <text x="142" y="212" text-anchor="middle" font-size="11" font-weight="700" fill="#1D1D1F">传导结果：纳指 &amp; A股科创50</text>
+                <text x="142" y="232" text-anchor="middle" font-size="10.5" fill="#515154">TIPS &gt; 2.2% 杀估值；TIPS 回落科技起飞</text>
+              </g>
+
+              <!-- Chain 2: Stealth Liquidity Pump -->
+              <g transform="translate(320,22)">
+                <rect x="0" y="0" width="280" height="270" rx="12" fill="#F3EEFF" stroke="#6E3FF3" stroke-width="1.5"/>
+                <text x="140" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6E3FF3">高压链2：美元净流动性隐形抽水机</text>
+                <!-- Cartoon Pump / Vacuum -->
+                <rect x="34" y="54" width="64" height="48" rx="8" fill="#6E3FF3"/>
+                <text x="66" y="75" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">WALCL</text>
+                <text x="66" y="90" text-anchor="middle" font-size="9.5" fill="#E9D5FF">-TGA-RRP</text>
+                <g class="svg-node-click" onclick="openIndDrawer('US_NET_LIQ')">
+                  <rect x="114" y="52" width="150" height="52" rx="8" fill="#FFFFFF" stroke="#6E3FF3"/>
+                  <text x="189" y="72" text-anchor="middle" font-size="10.5" fill="#515154">美联储美元净流动性</text>
+                  <text x="189" y="92" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6E3FF3">${ind['US_NET_LIQ'].current} 万亿美元 ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('ASSET_BTC')">
+                  <rect x="20" y="122" width="244" height="52" rx="8" fill="#FFFFFF" stroke="#6E3FF3"/>
+                  <text x="142" y="142" text-anchor="middle" font-size="10.5" fill="#515154">煤矿里的金丝雀：BTC 先行指标</text>
+                  <text x="142" y="162" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6E3FF3">$${ind['ASSET_BTC'].current} ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_SOFR_IORB')">
+                  <rect x="20" y="190" width="244" height="64" rx="8" fill="#FFFFFF" stroke="#D8B4FE"/>
+                  <text x="142" y="212" text-anchor="middle" font-size="11" font-weight="700" fill="#1D1D1F">钱荒管道：SOFR-IORB (${ind['US_SOFR_IORB'].current}bp) ›</text>
+                  <text x="142" y="232" text-anchor="middle" font-size="10.5" fill="#515154">若飙破 +15bp 代表华尔街底层缺钱</text>
+                </g>
+              </g>
+
+              <!-- Chain 3: Carry Trade Surfer Wipeout -->
+              <g transform="translate(616,22)">
+                <rect x="0" y="0" width="280" height="270" rx="12" fill="#FFF0F0" stroke="#D12424" stroke-width="1.5"/>
+                <text x="140" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="#D12424">高压链3：日元套利冲浪客与黄金坑</text>
+                <!-- Cartoon Surfer on Wave -->
+                <path d="M24 94 Q56 60 88 94" fill="none" stroke="#0066CC" stroke-width="3"/>
+                <circle cx="56" cy="64" r="10" fill="#FFE6CC" stroke="#1D1D1F" stroke-width="1.4"/>
+                <ellipse cx="56" cy="82" rx="22" ry="5" fill="#D97706" stroke="#1D1D1F" stroke-width="1.2"/>
+                <g class="svg-node-click" onclick="openIndDrawer('ASSET_USDJPY')">
+                  <rect x="108" y="52" width="156" height="52" rx="8" fill="#FFFFFF" stroke="#D12424"/>
+                  <text x="186" y="72" text-anchor="middle" font-size="10.5" fill="#515154">套利资金锚：美元兑日元</text>
+                  <text x="186" y="92" text-anchor="middle" font-size="12.5" font-weight="700" fill="#D12424">${ind['ASSET_USDJPY'].current} ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_VIX_INDEX')">
+                  <rect x="20" y="122" width="244" height="52" rx="8" fill="#FFFFFF" stroke="#D12424"/>
+                  <text x="142" y="142" text-anchor="middle" font-size="10.5" fill="#515154">恐慌抄底扳机：CBOE VIX 指数</text>
+                  <text x="142" y="162" text-anchor="middle" font-size="12.5" font-weight="700" fill="#D12424">${ind['US_VIX_INDEX'].current} (≥30触发抄底) ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_HY_SPREAD')">
+                  <rect x="20" y="190" width="244" height="64" rx="8" fill="#FFFFFF" stroke="#FCA5A5"/>
+                  <text x="142" y="212" text-anchor="middle" font-size="11" font-weight="700" fill="#007A45">真假摔照妖镜：高收益债利差 (${ind['US_HY_SPREAD'].current}%) ›</text>
+                  <text x="142" y="232" text-anchor="middle" font-size="10.5" fill="#515154">VIX&gt;30 但利差&lt;4.5% = 假摔黄金买点！</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="tut-grid-2">
+            <div class="tut-box">
+              <div class="tut-box-title">为什么「美债10Y-2Y解除倒挂」反而要警惕衰退？</div>
+              <div class="tut-box-body">
+                正常情况下长债利率高于短债。当美联储暴力加息时，2Y短债飙升超过10Y长债，出现<strong>利差倒挂</strong>；但历史（2000、2007、2020）反复证明：<strong>倒挂期间股市往往还能涨，真正发生衰退和暴跌的时刻，恰恰是美联储被迫降息、${chipInd('US_10Y2Y_SPREAD','10Y-2Y利差')} 从负数重新转正并陡峭走阔的那一刻！</strong>
+              </div>
+            </div>
+            <div class="tut-box">
+              <div class="tut-box-title">如何分辨美股暴跌是「2024年8月假摔」还是「2008年真危机」？</div>
+              <div class="tut-box-body">
+                每次 ${chipInd('US_VIX_INDEX','VIX恐慌指数')} 冲破 30 时，立刻点开旁边的 ${chipInd('US_HY_SPREAD','美国高收益企业债利差')}：<br/>
+                • 如果高收益债利差很稳（&lt;4.5%），说明企业根本没违约，只是日元套利客平仓引发的流动性错杀——<strong>大胆动用备用金抄底标普500！</strong><br/>
+                • 如果高收益债利差同步飙破 6%~8%，说明实体企业真破产了，抄底必须分 3~5 批慢接。
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTutChap4() {
+      const ind = D.indicators;
+      const el = document.getElementById('tutChap4');
+      if (!el) return;
+      el.innerHTML = `
+        <article class="tut-card">
+          <div>
+            <span class="tut-chap-badge">CHAPTER 04 · 大宗商品暗语</span>
+            <h2 class="tut-title">不炒期货为什么要看铜、金、油、豆？因为商品从不撒谎</h2>
+            <p class="tut-lead">
+              股市常有叙事泡沫，但大宗商品是现货真金白银买出来的。<strong>「铜博士机器人」代表全球AI算力电网与工业真实开工</strong>，<strong>「黄金盾牌武士」代表避险与滞胀防守</strong>——两者的比值（铜金比）是决定你哑铃策略偏向红利还是科技的终极测谎仪。
+            </p>
+          </div>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 920 275" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="904" height="259" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+              <!-- Left: Dr. Copper Robot -->
+              <g transform="translate(28,30)">
+                <rect x="0" y="0" width="250" height="214" rx="12" fill="#FFF6E8" stroke="#D97706" stroke-width="1.5"/>
+                <!-- Cartoon Dr. Copper Robot with Graduation Cap -->
+                <polygon points="62,24 34,36 62,48 90,36" fill="#1D1D1F"/>
+                <rect x="44" y="44" width="36" height="32" rx="6" fill="#D97706" stroke="#1D1D1F" stroke-width="1.4"/>
+                <circle cx="55" cy="58" r="3" fill="#FFFFFF"/>
+                <circle cx="69" cy="58" r="3" fill="#FFFFFF"/>
+                <text x="165" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#B86200">铜博士 (Dr. Copper)</text>
+                <text x="165" y="65" text-anchor="middle" font-size="10.5" fill="#515154">AI数据中心电网 + 制造业体温计</text>
+                <g class="svg-node-click" onclick="openIndDrawer('ASSET_COPPER')">
+                  <rect x="18" y="92" width="214" height="48" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="125" y="111" text-anchor="middle" font-size="10.5" fill="#515154">LME/COMEX 铜价</text>
+                  <text x="125" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#B86200">$${ind['ASSET_COPPER'].current} / 吨 ›</text>
+                </g>
+                <text x="125" y="168" text-anchor="middle" font-size="11" fill="#515154">铜强 = 全球资本开支与科技真繁荣</text>
+                <text x="125" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#0066CC">指引：利好哑铃右侧【科技进攻】</text>
+              </g>
+
+              <!-- Center Seesaw: Copper/Gold Ratio -->
+              <g transform="translate(306,30)">
+                <rect x="0" y="0" width="308" height="214" rx="12" fill="#F4F8FD" stroke="#0066CC" stroke-width="1.5"/>
+                <text x="154" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#0066CC">终极宏观测谎仪：全球铜金比天平</text>
+                <!-- Seesaw Illustration -->
+                <line x1="48" y1="78" x2="260" y2="58" stroke="#1D1D1F" stroke-width="3.5"/>
+                <polygon points="154,68 138,98 170,98" fill="#0066CC"/>
+                <g class="svg-node-click" onclick="openIndDrawer('ASSET_COPPER_GOLD')">
+                  <rect x="34" y="106" width="240" height="54" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="154" y="126" text-anchor="middle" font-size="11" fill="#515154">当前铜金比 (每吨铜 / 每盎司金)</text>
+                  <text x="154" y="147" text-anchor="middle" font-size="14" font-weight="700" fill="#0066CC">${ind['ASSET_COPPER_GOLD'].current} (近5年 ${ind['ASSET_COPPER_GOLD'].percentile5Y}% 分位) ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('ASSET_OIL')">
+                  <rect x="20" y="168" width="130" height="36" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+                  <text x="85" y="190" text-anchor="middle" font-size="10.5" font-weight="600" fill="#515154">WTI原油 $${ind['ASSET_OIL'].current} ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('ASSET_SOYBEAN')">
+                  <rect x="158" y="168" width="130" height="36" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+                  <text x="223" y="190" text-anchor="middle" font-size="10.5" font-weight="600" fill="#515154">CBOT大豆 ${ind['ASSET_SOYBEAN'].current} ›</text>
+                </g>
+              </g>
+
+              <!-- Right: Gold Shield Knight -->
+              <g transform="translate(642,30)">
+                <rect x="0" y="0" width="250" height="214" rx="12" fill="#F3FAF6" stroke="#007A45" stroke-width="1.5"/>
+                <!-- Cartoon Gold Shield -->
+                <path d="M58 28 L84 38 L84 62 Q58 82 58 82 Q58 82 32 62 L32 38 Z" fill="#F59E0B" stroke="#1D1D1F" stroke-width="1.5"/>
+                <text x="58" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">AU</text>
+                <text x="165" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#007A45">黄金盾牌武士 (Gold)</text>
+                <text x="165" y="65" text-anchor="middle" font-size="10.5" fill="#515154">央行去美元化 + 避险反脆弱</text>
+                <g class="svg-node-click" onclick="openIndDrawer('ASSET_GOLD')">
+                  <rect x="18" y="92" width="214" height="48" rx="8" fill="#FFFFFF" stroke="#007A45"/>
+                  <text x="125" y="111" text-anchor="middle" font-size="10.5" fill="#515154">COMEX 黄金现货</text>
+                  <text x="125" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#007A45">$${ind['ASSET_GOLD'].current} / 盎司 ›</text>
+                </g>
+                <text x="125" y="168" text-anchor="middle" font-size="11" fill="#515154">金强铜弱 = 市场交易弱现实与避险</text>
+                <text x="125" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#007A45">指引：利好哑铃左侧【红利低波】</text>
+              </g>
+            </svg>
+          </div>
+          <div class="tut-grid-2">
+            <div class="tut-box">
+              <div class="tut-box-title">为什么「黄金打破传统实际利率框架」大涨？</div>
+              <div class="tut-box-body">
+                过去20年，金价与 ${chipInd('US_TIPS_10Y','10Y美债实际利率')} 严格反向（持有黄金无利息，美债实际利率高金价就跌）。但2022年后，即使美债实际利率高达2%以上，黄金依然创历史新高——因为<strong>全球央行（尤其是中国央行）在用黄金储备对冲美国主权债务扩张与地缘风险</strong>，定价锚从“利率机会成本”切换到了“主权信用替代”。
+              </div>
+            </div>
+            <div class="tut-box">
+              <div class="tut-box-title">油价与大豆如何提前吹响中美通胀哨声？</div>
+              <div class="tut-box-body">
+                • <strong>WTI原油（${chipInd('ASSET_OIL','WTI原油')}）：</strong>直接决定美国汽油价格与运输成本。一旦油价冲破 $90~$95，美国CPI必反弹，美联储降息就会被迫急刹车。<br/>
+                • <strong>CBOT大豆（${chipInd('ASSET_SOYBEAN','CBOT大豆')}）：</strong>豆粕是生猪饲料核心原料，大豆+能繁母猪直接领先中国食品CPI约 1~2 个季度。
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTutChap5() {
+      const ind = D.indicators;
+      const qt = D.quantThermometer;
+      const el = document.getElementById('tutChap5');
+      if (!el) return;
+      el.innerHTML = `
+        <article class="tut-card">
+          <div>
+            <span class="tut-chap-badge">CHAPTER 05 · 实战操作手册与聪明钱哨兵</span>
+            <h2 class="tut-title">每周日晚上 5 分钟：如何用「双核温度计 + 国家队/大师哨兵」执行定投？</h2>
+            <p class="tut-lead">
+              所有宏观分析最终只服务于三个动作：<strong>① 调配比（A股红利低波 vs 科技成长的哑铃权重）</strong>、<strong>② 选通道（场内标普500 ETF 溢价率防坑）</strong>、<strong>③ 扣扳机（平时定投不动备用金，只等极值出现才单笔加仓）</strong>。社保基金与巴菲特13F则作为你的场外风险雷达。
+            </p>
+          </div>
+          <div class="tut-svg-wrap">
+            <svg viewBox="0 0 920 295" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="904" height="279" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+              <!-- Step 1: Barbell Lifter Cartoon -->
+              <g transform="translate(24,24)">
+                <rect x="0" y="0" width="280" height="246" rx="12" fill="#F3FAF6" stroke="#007A45" stroke-width="1.5"/>
+                <text x="140" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#007A45">第1步：看双核温度计定哑铃配比</text>
+                <!-- Cartoon Barbell Athlete -->
+                <rect x="38" y="42" width="26" height="36" rx="4" fill="#007A45"/>
+                <text x="51" y="64" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">红利</text>
+                <line x1="64" y1="60" x2="216" y2="60" stroke="#1D1D1F" stroke-width="4"/>
+                <circle cx="140" cy="52" r="11" fill="#FFE6CC" stroke="#1D1D1F" stroke-width="1.4"/>
+                <rect x="216" y="42" width="26" height="36" rx="4" fill="#0066CC"/>
+                <text x="229" y="64" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">科技</text>
+                <g class="svg-node-click" onclick="openThermometerDrawer()">
+                  <rect x="18" y="92" width="244" height="68" rx="8" fill="#FFFFFF" stroke="#007A45"/>
+                  <text x="140" y="114" text-anchor="middle" font-size="11" fill="#515154">红利 ${qt.currentDividendScore}分 vs 科技 ${qt.currentTechScore}分</text>
+                  <text x="140" y="136" text-anchor="middle" font-size="13.5" font-weight="700" fill="#007A45">${qt.recommendedWeight} ›</text>
+                  <text x="140" y="152" text-anchor="middle" font-size="10" fill="#86868B">点击查看 6+5 因子权重与20年回测</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_SPX_ETF_PREM')">
+                  <rect x="18" y="172" width="244" height="56" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="140" y="192" text-anchor="middle" font-size="10.5" fill="#515154">第2步：核验场内标普ETF溢价率</text>
+                  <text x="140" y="212" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">当前 +${ind['US_SPX_ETF_PREM'].current}% (&lt;3%正常定投) ›</text>
+                </g>
+              </g>
+
+              <!-- Step 2: Extreme Triggers -->
+              <g transform="translate(320,24)">
+                <rect x="0" y="0" width="280" height="246" rx="12" fill="#FFFDF7" stroke="#D97706" stroke-width="1.5"/>
+                <text x="140" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B86200">第3步：两大抄底/止盈极值扳机</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_CSI300_ERP')">
+                  <rect x="18" y="42" width="244" height="60" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="140" y="62" text-anchor="middle" font-size="10.5" fill="#515154">A股赔率扳机：沪深300 ERP</text>
+                  <text x="140" y="82" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B86200">${ind['CN_CSI300_ERP'].current}% (${ind['CN_CSI300_ERP'].percentile5Y}%分位) ›</text>
+                  <text x="140" y="96" text-anchor="middle" font-size="9.5" fill="#86868B">≥85%分位翻倍定投；≤15%分批止盈</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_MARGIN_RATIO')">
+                  <rect x="18" y="112" width="244" height="56" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="140" y="132" text-anchor="middle" font-size="10.5" fill="#515154">A股散户杠杆表：两融买入占比</text>
+                  <text x="140" y="152" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B86200">${ind['CN_MARGIN_RATIO'].current}% (≤6.5%冰点 / ≥10.5%过热) ›</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_VIX_INDEX')">
+                  <rect x="18" y="178" width="244" height="52" rx="8" fill="#FFFFFF" stroke="#D12424"/>
+                  <text x="140" y="198" text-anchor="middle" font-size="10.5" fill="#515154">美股黑天鹅扳机：VIX 恐慌指数</text>
+                  <text x="140" y="218" text-anchor="middle" font-size="12.5" font-weight="700" fill="#D12424">${ind['US_VIX_INDEX'].current} (≥30且垃圾债平稳=抄底) ›</text>
+                </g>
+              </g>
+
+              <!-- Step 3: National Team & Guru Radar (Reference Only) -->
+              <g transform="translate(616,24)">
+                <rect x="0" y="0" width="280" height="246" rx="12" fill="#F4F8FD" stroke="#0066CC" stroke-width="1.5"/>
+                <text x="140" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">第4步：国家队与大师雷达 (风险参考)</text>
+                <!-- Cartoon Radar Dish & Owl -->
+                <circle cx="52" cy="64" r="18" fill="#EBF5FF" stroke="#0066CC" stroke-width="1.5"/>
+                <circle cx="46" cy="61" r="3" fill="#0066CC"/>
+                <circle cx="58" cy="61" r="3" fill="#0066CC"/>
+                <polygon points="52,65 48,71 56,71" fill="#D97706"/>
+                <text x="165" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#1D1D1F">不盲从抄作业，只作防坑预警</text>
+                <text x="165" y="74" text-anchor="middle" font-size="10" fill="#86868B">优先级低于你自己的温度计系统</text>
+                <g class="svg-node-click" onclick="openIndDrawer('CN_SSF_HOLDING')">
+                  <rect x="18" y="94" width="244" height="66" rx="8" fill="#FFFFFF" stroke="#0066CC"/>
+                  <text x="140" y="114" text-anchor="middle" font-size="10.5" fill="#515154">A股第一长钱：全国社保基金动向</text>
+                  <text x="140" y="134" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0066CC">新进增仓占比 ${ind['CN_SSF_HOLDING'].current}% ›</text>
+                  <text x="140" y="150" text-anchor="middle" font-size="9.5" fill="#86868B">点击查看最新季报 Top 10 重仓股表</text>
+                </g>
+                <g class="svg-node-click" onclick="openIndDrawer('US_GURU_13F_CASH')">
+                  <rect x="18" y="170" width="244" height="62" rx="8" fill="#FFFFFF" stroke="#D97706"/>
+                  <text x="140" y="190" text-anchor="middle" font-size="10.5" fill="#515154">全球大师与大V底牌：巴菲特现金率</text>
+                  <text x="140" y="210" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B86200">${ind['US_GURU_13F_CASH'].current}% (点击看6大13F底牌) ›</text>
+                  <text x="140" y="224" text-anchor="middle" font-size="9.5" fill="#86868B">巴菲特/段永平/李录/桥水/大空头/木头姐</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="tut-grid-2">
+            <div class="tut-box">
+              <div class="tut-box-title">为什么红利指数已在高位，但我们的6因子温度计不会骗你？</div>
+              <div class="tut-box-body">
+                很多初级量化只看「红利股息率 - 10Y国债利率」的相对利差（因为国债跌到1.55%，利差看起来高达3.37%）。但我们在 v2.1 模型中专门加入了<strong>第6因子：红利低波股息率自身5年绝对分位（当前仅 0.8% 分位，得 0.8 分）</strong>，直接把虚高的 84.5 分压回真实的 <strong>${qt.currentDividendScore} 分</strong>，既保留吃息底仓，又严防你在历史高位盲目追涨。
+              </div>
+            </div>
+            <div class="tut-box">
+              <div class="tut-box-title">怎么正确使用「社保基金」与「巴菲特/大V 13F持仓」？</div>
+              <div class="tut-box-body">
+                • <strong>看全国社保基金（${chipInd('CN_SSF_HOLDING','全国社保基金动向')}）：</strong>学它的“红利银行/资源 + 制造业龙头”底仓定力，当社保增仓比 &gt;60% 时敢于在底部陪跑。<br/>
+                • <strong>看巴菲特与大V（${chipInd('US_GURU_13F_CASH','巴菲特现金率与13F')}）：</strong>当巴菲特现金率逼近 30% 极值、或木头姐 ARKK 等网红科技股全网沸腾时，给你的进攻仓位系紧安全带。
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
     }
 
     function openWechatDrawer() {

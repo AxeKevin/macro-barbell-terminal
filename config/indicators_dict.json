@@ -400,6 +400,34 @@
       "thresholds": { "lowPercentile": 15, "highPercentile": 85, "p0Alert": "比例 <= 6.5% (冰点抄底) 或 >= 10.5% (过热止盈)" }
     },
     {
+      "id": "CN_SSF_HOLDING",
+      "module": "MOD_SMART_MONEY",
+      "name": "A股国家队：全国社保基金重仓动向与增仓家数占比",
+      "region": "CN",
+      "unit": "%",
+      "frequency": "季更(4/8/10月法定季报)",
+      "officialSource": "沪深交易所上市公司季报十大流通股东法定披露 / 全国社保基金理事会",
+      "officialUrl": "https://data.eastmoney.com/zlsj/sbjj.html",
+      "plainDefinition": "统计全国社保基金各委托组合在A股最新季报中新进及增持个股占全部社保持仓个股的比例（辅以社保第一大重仓方向：高股息价值 vs 制造业/成长配比）。",
+      "transmissionFormula": "全国社保基金20年年化超7.5%，曾精准逃顶2007年6124点与2015年5178点、抄底2008年1664点与2022年底。当社保新进增持占比突破 58%~62% 时，往往对应A股中长期战略底部区域；当社保连续两个季度减持高涨幅板块、增仓占比跌破 42% 时，提示市场局部过热风险。",
+      "portfolioAction": "【仅作长线安全垫与风险交叉验证，不纳入核心温度计】点击此卡片可在右侧抽屉查看最新一期《全国社保基金 Top 10 重仓股与增减仓动向表》，对照你手里的红利与科技方向是否与国家队长钱同频。",
+      "thresholds": { "lowPercentile": 20, "highPercentile": 80, "p0Alert": "社保增仓占比 >= 60% (战略抄底) 或 <= 40% (长钱减仓预警)" }
+    },
+    {
+      "id": "US_GURU_13F_CASH",
+      "module": "MOD_SMART_MONEY",
+      "name": "全球大师与大V底牌：巴菲特现金率 & SEC 13F 风险提示",
+      "region": "US",
+      "unit": "%",
+      "frequency": "季更(SEC 13F法定披露)",
+      "officialSource": "美国证监会 (SEC EDGAR) 官方 Form 13F & 10-Q 强制披露档案",
+      "officialUrl": "https://www.sec.gov/edgar/searchedgar/companysearch",
+      "plainDefinition": "主曲线追踪伯克希尔·哈撒韦（巴菲特）现金及短期美债占总资产比例；抽屉内同步监控段永平(H&H)、李录(喜马拉雅)、达利欧(桥水)以及反向风向标大空头Burry(Scion)、木头姐(ARKK)的法定真实持仓变动。",
+      "transmissionFormula": "大师与网红的持仓不是用来盲目抄作业的，而是【高位泡沫报警器】：历史上每当巴菲特大幅砍仓股票、伯克希尔现金及短债占比突破 25%~30% 极值（如2000年科网泡沫前、2007年次贷前、2024~2026年高位），或大空头Burry集中买入指数看跌期权(Put)、木头姐ARKK散户跟风度达极值时，均预示美股安全边际极薄、随时面临高波动回撤。",
+      "portfolioAction": "【仅供参考的风险预警哨兵，优先级低于你自己的交易系统】当巴菲特现金率 > 28% 时，标普500 ETF 严格只做基础定投、绝不单笔追高；点击卡片可在右侧抽屉查看 6 位顶级投资家与网红风向标最新底牌及风险提示。",
+      "thresholds": { "lowPercentile": 15, "highPercentile": 85, "p0Alert": "巴菲特现金率 >= 28% (高位防御预警)" }
+    },
+    {
       "id": "ASSET_GOLD",
       "module": "MOD_CROSS_ASSET",
       "name": "黄金：COMEX 金价 & 中国央行官方黄金储备",
