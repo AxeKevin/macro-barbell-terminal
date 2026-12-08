@@ -1,0 +1,4 @@
+# 核心采集与构建引擎仅使用 Python 标准库 (urllib, json, math, datetime)，零第三方库强依赖，保证跑 5 年不因包版本冲突崩溃。
+# 如需在本地 Mac 扩展更多 AKShare 或 FRED 衍生脚本，可按需安装以下可选包：
+# akshare>=1.14.0
+# requests>=2.31.0

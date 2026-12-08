@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Macro &amp; Barbell · 中美宏观与跨资产监控</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #F5F5F7;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #FAFAFC;
+      --bg-pill: #EFEFF4;
+      --text-primary: #1D1D1F;
+      --text-secondary: #515154;
+      --text-tertiary: #86868B;
+      --border-hairline: rgba(0, 0, 0, 0.065);
+      --border-strong: rgba(0, 0, 0, 0.12);
+      --accent-blue: #0066CC;
+      --accent-blue-soft: rgba(0, 102, 204, 0.075);
+      --signal-green: #007A45;
+      --signal-green-bg: #EBF9F2;
+      --signal-amber: #B86200;
+      --signal-amber-bg: #FFF6E8;
+      --signal-red: #D12424;
+      --signal-red-bg: #FDEEEE;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.03), 0 0 1px rgba(0, 0, 0, 0.05);
+      --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.065), 0 0 1px rgba(0, 0, 0, 0.08);
+      --shadow-drawer: -16px 0 48px rgba(0, 0, 0, 0.11);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      height: 54px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-group { display: flex; align-items: baseline; gap: 12px; }
+    .brand-name { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+    .brand-meta { font-size: 12px; color: var(--text-tertiary); }
+    .top-controls { display: flex; align-items: center; gap: 10px; }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-pill);
+      padding: 2.5px;
+      border-radius: 8px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4.5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      font-weight: 600;
+    }
+
+    .btn-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5.5px 13px;
+      border-radius: 980px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-pill:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .btn-pill.primary {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #FFFFFF;
+    }
+    .btn-pill.primary:hover { background: #333336; }
+
+    /* Layout Shell */
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 232px minmax(0, 1fr);
+      gap: 28px;
+      padding: 24px 32px 72px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; padding: 18px 16px 56px; }
+    }
+
+    /* Sidebar Navigation (Zero Icons, Pure Typography) */
+    .sidebar {
+      position: sticky;
+      top: 76px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-hairline);
+      padding: 14px 10px;
+    }
+    .search-wrap { padding: 2px 6px 10px; }
+    .search-input {
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 7.5px 11px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      outline: none;
+      transition: all 0.15s;
+    }
+    .search-input:focus {
+      background: var(--bg-surface);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+    }
+    .nav-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      letter-spacing: 0.04em;
+      padding: 6px 10px;
+    }
+    .nav-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 8.5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.14s ease;
+      margin-bottom: 1px;
+    }
+    .nav-btn:hover { background: var(--bg-canvas); color: var(--text-primary); }
+    .nav-btn.active {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+    .nav-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+      background: var(--bg-canvas);
+      padding: 1px 6.5px;
+      border-radius: 99px;
+    }
+    .nav-btn.active .nav-badge {
+      background: rgba(0, 102, 204, 0.14);
+      color: var(--accent-blue);
+    }
+    .nav-divider { height: 1px; background: var(--border-hairline); margin: 10px 8px; }
+
+    /* Main Column */
+    .main-col { display: flex; flex-direction: column; gap: 24px; }
+
+    /* Quantitative Dual-Core Market Thermometer Panel */
+    .thermometer-panel {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-hairline);
+      padding: 24px 28px;
+    }
+    .thermo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .thermo-title-group { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .thermo-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .thermo-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2.5px 9px;
+      border-radius: 99px;
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+    .link-action {
+      font-size: 12.5px;
+      color: var(--accent-blue);
+      font-weight: 500;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .link-action:hover { text-decoration: underline; }
+
+    .thermo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr;
+      gap: 16px;
+    }
+    @media (max-width: 1100px) { .thermo-grid { grid-template-columns: 1fr; } }
+
+    .gauge-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: border-color 0.16s, box-shadow 0.16s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .gauge-box:hover {
+      border-color: rgba(0, 102, 204, 0.35);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+    .gauge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .gauge-score-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .gauge-score {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-family: var(--font-sans);
+      line-height: 1.1;
+    }
+    .gauge-scale-track {
+      height: 7px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #D1D5DB 0%, #93C5FD 45%, #0066CC 75%, #004499 100%);
+      position: relative;
+    }
+    .gauge-pointer {
+      position: absolute;
+      top: -3px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid var(--text-primary);
+      transform: translateX(-50%);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+    .gauge-foot {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .chip-green { background: var(--signal-green-bg); color: var(--signal-green); }
+    .chip-amber { background: var(--signal-amber-bg); color: var(--signal-amber); }
+    .chip-red { background: var(--signal-red-bg); color: var(--signal-red); }
+    .chip-neutral { background: var(--bg-pill); color: var(--text-secondary); }
+
+    /* Section Header (Clean, Single Line, No Verbose Subtitles) */
+    .section-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0 2px;
+      margin-bottom: -8px;
+    }
+    .section-heading {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .section-count {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    /* Indicator Cards Grid (No Truncation, Clean Typography, No Icons) */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 18px;
+    }
+    .ind-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 22px 22px 18px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .ind-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(0, 102, 204, 0.28);
+    }
+
+    .ind-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+    .region-pill {
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+    }
+    .reg-US { background: #EBF5FF; color: #0066CC; }
+    .reg-CN { background: #FFF0F0; color: #D12424; }
+    .reg-CN_US { background: #F3EEFF; color: #6E3FF3; }
+    .reg-GLOBAL { background: #FFF6E8; color: #B86200; }
+
+    .ind-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.38;
+      margin-top: 6px;
+    }
+
+    .ind-val-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ind-val {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+    .ind-unit {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      margin-left: 4px;
+    }
+    .ind-mom {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: var(--bg-canvas);
+      padding: 2.5px 7px;
+      border-radius: 5px;
+    }
+
+    .pct-block { display: flex; flex-direction: column; gap: 6px; }
+    .pct-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .pct-bar-bg {
+      height: 5px;
+      background: #E8E8ED;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .pct-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    /* Full Verdict Line (No line-clamp cutoff) */
+    .ind-verdict {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      line-height: 1.48;
+    }
+
+    .ind-foot {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .src-anchor {
+      color: var(--text-tertiary);
+      text-decoration: none;
+      max-width: 76%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .src-anchor:hover { color: var(--accent-blue); text-decoration: underline; }
+    .more-hint { color: var(--accent-blue); font-weight: 500; flex-shrink: 0; }
+
+    /* Slide-Over Drawer */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 29, 31, 0.28);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(800px, 94vw);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-drawer);
+      z-index: 210;
+      transform: translateX(102%);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-close {
+      border: none;
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-close:hover { background: #E0E0E6; }
+
+    .drawer-content {
+      padding: 24px 28px 48px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    @media (max-width: 640px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 2px; }
+    .kpi-num { font-size: 17px; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); }
+
+    .chart-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px 16px 10px;
+    }
+    .chart-dom { width: 100%; height: 330px; }
+
+    .info-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+    }
+    .info-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      letter-spacing: 0.02em;
+    }
+    .info-body { font-size: 13.5px; color: var(--text-primary); line-height: 1.6; }
+
+    .factor-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+    .factor-table th {
+      text-align: left;
+      padding: 8px 10px;
+      color: var(--text-tertiary);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .factor-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <span class="brand-name">Macro &amp; Barbell</span>
+      <span class="brand-meta" id="topMetaText">基准期 2026-12 · 32 项中美官方权威数据</span>
+    </div>
+    <div class="top-controls">
+      <div class="seg-group">
+        <button class="seg-btn active" id="btnSmooth" onclick="setSmooth('smooth')">平滑降噪</button>
+        <button class="seg-btn" id="btnRaw" onclick="setSmooth('raw')">原始数据</button>
+      </div>
+      <button class="btn-pill" id="btnEventToggle" onclick="toggleEvents()">历史拐点线：开启</button>
+      <button class="btn-pill" onclick="openTransmissionDrawer()">中美传导逻辑</button>
+      <button class="btn-pill primary" onclick="openWechatDrawer()">微信告警规则</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-input" oninput="renderCards()" placeholder="搜索指标或数据来源..." />
+      </div>
+      <div class="nav-section-title">核心视图</div>
+      <div id="navCore"></div>
+      <div class="nav-divider"></div>
+      <div class="nav-section-title">六大传导模块</div>
+      <div id="navModules"></div>
+    </aside>
+
+    <main class="main-col">
+      <!-- Quantitative Market Thermometer -->
+      <section class="thermometer-panel">
+        <div class="thermo-top">
+          <div class="thermo-title-group">
+            <h1 class="thermo-title">双核市场温度计与调仓模型</h1>
+            <span class="thermo-tag" id="thermoRegimeTag"></span>
+          </div>
+          <button class="link-action" onclick="openThermometerDrawer()">查看量化模型公式、10因子权重与10年回测 ›</button>
+        </div>
+        <div class="thermo-grid" id="thermoGrid"></div>
+      </section>
+
+      <!-- Indicator Cards Section -->
+      <section style="display:flex; flex-direction:column; gap:16px;">
+        <div class="section-bar">
+          <h2 class="section-heading" id="secHeading">重点关注</h2>
+          <span class="section-count" id="secCount"></span>
+        </div>
+        <div class="cards-grid" id="cardsGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Right Slide-Over Drawer -->
+  <div class="backdrop" id="backdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <div>
+        <div id="drawerSub" style="font-size:11.5px; color:var(--text-tertiary); margin-bottom:2px;"></div>
+        <h3 id="drawerTitle" style="font-size:18px; font-weight:700; letter-spacing:-0.02em;"></h3>
+      </div>
+      <button class="btn-close" onclick="closeDrawer()" title="关闭">✕</button>
+    </div>
+    <div class="drawer-content" id="drawerContent"></div>
+  </aside>
+
+  <script src="macro_data.js"></script>
+  <script>
+    const D = window.MACRO_DASHBOARD_DATA;
+    let smoothMode = 'smooth';
+    let showEvents = true;
+    let currentCat = 'FOCUS';
+    let drawerState = { type: null, id: null };
+    let activeChart = null;
+
+    const CORE_FOCUS_IDS = [
+      'CN_DIV_SPREAD',
+      'CN_CSI300_ERP',
+      'CN_BARBELL_RATIO',
+      'US_SPX_ETF_PREM',
+      'CN_M1_M2_DIFF',
+      'US_10Y_YIELD',
+      'ASSET_COPPER_GOLD',
+      'US_VIX_INDEX',
+      'CN_MARGIN_RATIO'
+    ];
+
+    const BENCHMARK_PAIRS = {
+      US_FED_RATE: { rightName: '10Y美债收益率(%)', getRight: () => D.indicators['US_10Y_YIELD'].series, chartTag: 'CHART_US_RATES' },
+      US_NET_LIQ: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_US_LIQ_SPX' },
+      US_SOFR_IORB: { rightName: 'VIX恐慌指数', getRight: () => D.indicators['US_VIX_INDEX'].series, chartTag: 'CHART_SOFR_STRESS' },
+      CN_LPR_DR007: { rightName: '央行7天逆回购利率(%)', getRight: () => D.auxSeries['_AUX_CN_OMO7D'], chartTag: 'CHART_DIVIDEND_SPREAD' },
+      CN_M1_M2_DIFF: { rightName: '社融存量增速(%)', getRight: () => D.indicators['CN_TSF_YOY'].series, chartTag: 'CHART_BARBELL_M1M2', zeroLine: true },
+      CN_TSF_YOY: { rightName: '沪深300指数', getRight: () => D.auxSeries['_AUX_CSI300'], chartTag: 'CHART_CN_CREDIT_PMI' },
+      CN_CREDIT_QUALITY: { rightName: '社融存量增速(%)', getRight: () => D.indicators['CN_TSF_YOY'].series, chartTag: 'CHART_CN_CREDIT_PMI' },
+      CN_PBOC_CAPITAL_TOOL: { rightName: '红利低波股息利差(%)', getRight: () => D.indicators['CN_DIV_SPREAD'].series, chartTag: 'CHART_DIVIDEND_SPREAD' },
+      US_10Y_YIELD: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_US_RATES' },
+      US_10Y2Y_SPREAD: { rightName: '10Y美债收益率(%)', getRight: () => D.indicators['US_10Y_YIELD'].series, chartTag: 'CHART_US_RATES', zeroLine: true },
+      US_TIPS_10Y: { rightName: 'COMEX黄金(美元)', getRight: () => D.indicators['ASSET_GOLD'].series, chartTag: 'CHART_GOLD_TIPS', zeroLine: true },
+      CN_10Y_YIELD: { rightName: '红利低波股息利差(%)', getRight: () => D.indicators['CN_DIV_SPREAD'].series, chartTag: 'CHART_DIVIDEND_SPREAD' },
+      CN_US_SPREAD: { rightName: 'USD/CNY汇率', getRight: () => D.auxSeries['_AUX_USD_CNY'], chartTag: 'CHART_CN_US_SPREAD' },
+      US_CPI_PCE: { rightName: '联邦基金利率(%)', getRight: () => D.indicators['US_FED_RATE'].series, chartTag: 'CHART_US_RATES' },
+      US_UNRATE_SAHM: { rightName: '美国失业率(%)', getRight: () => D.auxSeries['_AUX_US_UNRATE'], chartTag: 'CHART_US_RATES', zeroLine: true },
+      CN_PMI_INV: { rightName: '中国PPI同比(%)', getRight: () => D.auxSeries['_AUX_CN_PPI'], chartTag: 'CHART_CN_CREDIT_PMI' },
+      CN_CPI_PPI_DIFF: { rightName: '中国PPI同比(%)', getRight: () => D.auxSeries['_AUX_CN_PPI'], chartTag: 'CHART_CN_CREDIT_PMI', zeroLine: true },
+      CN_CSI300_ERP: { rightName: '沪深300指数', getRight: () => D.auxSeries['_AUX_CSI300'], chartTag: 'CHART_CN_ERP' },
+      CN_DIV_SPREAD: { rightName: '10Y中债收益率(%)', getRight: () => D.indicators['CN_10Y_YIELD'].series, chartTag: 'CHART_DIVIDEND_SPREAD' },
+      CN_BARBELL_RATIO: { rightName: 'M1同比增速(%)', getRight: () => D.auxSeries['_AUX_CN_M1'], chartTag: 'CHART_BARBELL_M1M2' },
+      US_SPX_ETF_PREM: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_SPX_PREMIUM', zeroLine: true },
+      US_BUFFETT_ERP: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_US_LIQ_SPX' },
+      US_VIX_INDEX: { rightName: '高收益债利差(%)', getRight: () => D.indicators['US_HY_SPREAD'].series, chartTag: 'CHART_VIX_HY' },
+      US_HY_SPREAD: { rightName: 'VIX恐慌指数', getRight: () => D.indicators['US_VIX_INDEX'].series, chartTag: 'CHART_VIX_HY' },
+      CFTC_COT_SMART: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_VIX_HY' },
+      CN_MARGIN_RATIO: { rightName: '沪深300指数', getRight: () => D.auxSeries['_AUX_CSI300'], chartTag: 'CHART_CN_MARGIN' },
+      ASSET_GOLD: { rightName: '10Y TIPS实际利率(%)', getRight: () => D.indicators['US_TIPS_10Y'].series, chartTag: 'CHART_GOLD_TIPS' },
+      ASSET_BTC: { rightName: '美元净流动性(万亿)', getRight: () => D.indicators['US_NET_LIQ'].series, chartTag: 'CHART_BTC_LIQ' },
+      ASSET_OIL: { rightName: '美国核心PCE(%)', getRight: () => D.indicators['US_CPI_PCE'].series, chartTag: 'CHART_OIL_CPI' },
+      ASSET_SOYBEAN: { rightName: '中国CPI同比(%)', getRight: () => D.auxSeries['_AUX_CN_CPI'], chartTag: 'CHART_SOYBEAN_CPI' },
+      ASSET_COPPER: { rightName: '中国官方PMI', getRight: () => D.indicators['CN_PMI_INV'].series, chartTag: 'CHART_CN_CREDIT_PMI' },
+      ASSET_COPPER_GOLD: { rightName: '10Y美债收益率(%)', getRight: () => D.indicators['US_10Y_YIELD'].series, chartTag: 'CHART_GOLD_TIPS' },
+      ASSET_DXY: { rightName: 'USD/CNY汇率', getRight: () => D.auxSeries['_AUX_USD_CNY'], chartTag: 'CHART_CN_US_SPREAD' },
+      ASSET_USDJPY: { rightName: '标普500指数', getRight: () => D.auxSeries['_AUX_SPX'], chartTag: 'CHART_VIX_HY' }
+    };
+
+    const REGION_TEXT = {
+      US: '美国官方源',
+      CN: '中国官方源',
+      CN_US: '中美跨市场',
+      GLOBAL: '全球跨资产'
+    };
+
+    function smoothArr(arr) {
+      if (smoothMode === 'raw') return arr;
+      return arr.map((v, i) => i < 2 ? v : Number(((arr[i] + arr[i - 1] + arr[i - 2]) / 3).toFixed(2)));
+    }
+
+    function pctColor(pct) {
+      if (pct >= 85) return '#D12424';
+      if (pct <= 15) return '#007A45';
+      if (pct >= 70) return '#B86200';
+      return '#0066CC';
+    }
+
+    function cleanShortTitle(rawName) {
+      // Remove verbose parenthetical slogans on card surface; full title remains in drawer
+      return rawName.replace(/\s*[\(（][^\)）]*[\)）]/g, '').trim();
+    }
+
+    function renderThermometer() {
+      const qt = D.quantThermometer;
+      const c = D.weeklyActionCompass;
+      document.getElementById('topMetaText').textContent =
+        `基准期 ${D.meta.latestPeriod} · ${D.meta.totalIndicators} 项中美官方权威数据`;
+      document.getElementById('thermoRegimeTag').textContent = qt.regimeLabel;
+
+      const divDelta = (qt.currentDividendScore - qt.prevDividendScore).toFixed(1);
+      const techDelta = (qt.currentTechScore - qt.prevTechScore).toFixed(1);
+
+      document.getElementById('thermoGrid').innerHTML = `
+        <div class="gauge-box" onclick="openThermometerDrawer()">
+          <div class="gauge-head">
+            <span>红利防御配置温度 (5因子合成)</span>
+            <span class="chip chip-green">${qt.currentDividendScore >= 70 ? '高性价比区' : '中性配置区'}</span>
+          </div>
+          <div class="gauge-score-row">
+            <div>
+              <span class="gauge-score" style="color:var(--signal-green);">${qt.currentDividendScore}</span>
+              <span style="font-size:12px; color:var(--text-tertiary);">/ 100</span>
+            </div>
+            <span class="ind-mom">较上期 ${divDelta >= 0 ? '+' : ''}${divDelta}</span>
+          </div>
+          <div class="gauge-scale-track">
+            <div class="gauge-pointer" style="left:${qt.currentDividendScore}%;"></div>
+          </div>
+          <div class="gauge-foot">
+            <span>核心驱动：股息利差 ${D.indicators['CN_DIV_SPREAD'].current}% · 10Y中债 ${D.indicators['CN_10Y_YIELD'].current}%</span>
+            <span style="color:var(--accent-blue); font-weight:500;">因子拆解 ›</span>
+          </div>
+        </div>
+
+        <div class="gauge-box" onclick="openThermometerDrawer()">
+          <div class="gauge-head">
+            <span>科技投机进攻温度 (AI/科创5因子)</span>
+            <span class="chip chip-amber">${qt.currentTechScore >= 70 ? '强进攻区' : (qt.currentTechScore <= 35 ? '防御收缩区' : '温和定投区')}</span>
+          </div>
+          <div class="gauge-score-row">
+            <div>
+              <span class="gauge-score" style="color:var(--accent-blue);">${qt.currentTechScore}</span>
+              <span style="font-size:12px; color:var(--text-tertiary);">/ 100</span>
+            </div>
+            <span class="ind-mom">较上期 ${techDelta >= 0 ? '+' : ''}${techDelta}</span>
+          </div>
+          <div class="gauge-scale-track">
+            <div class="gauge-pointer" style="left:${qt.currentTechScore}%;"></div>
+          </div>
+          <div class="gauge-foot">
+            <span>核心驱动：M1-M2剪刀差 ${D.indicators['CN_M1_M2_DIFF'].current}% · 美TIPS ${D.indicators['US_TIPS_10Y'].current}%</span>
+            <span style="color:var(--accent-blue); font-weight:500;">因子拆解 ›</span>
+          </div>
+        </div>
+
+        <div class="gauge-box" onclick="openThermometerDrawer()">
+          <div class="gauge-head">
+            <span>本周量化调仓结论 &amp; 标普500通道</span>
+            <span class="chip chip-neutral">温度差 ${qt.currentSpread > 0 ? '+' : ''}${qt.currentSpread}</span>
+          </div>
+          <div style="font-size:20px; font-weight:700; color:var(--text-primary); letter-spacing:-0.02em; margin:2px 0;">
+            ${qt.recommendedWeight}
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
+            场内标普ETF：${c.spxEtfStatus}<br/>
+            黑天鹅哨兵：${c.blackSwanTrigger}
+          </div>
+          <div class="gauge-foot">
+            <span>点击查看 2016–2026 调仓模型历史回测曲线</span>
+            <span style="color:var(--accent-blue); font-weight:500;">回测详情 ›</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNav() {
+      const list = Object.values(D.indicators);
+      const extCount = list.filter(x => x.percentile5Y >= 85 || x.percentile5Y <= 15).length;
+
+      const coreItems = [
+        { id: 'FOCUS', name: '重点关注', count: CORE_FOCUS_IDS.length },
+        { id: 'EXTREME', name: '极端分位信号', count: extCount },
+        { id: 'ALL', name: '全部指标', count: list.length }
+      ];
+
+      document.getElementById('navCore').innerHTML = coreItems.map(it => `
+        <button class="nav-btn ${currentCat === it.id ? 'active' : ''}" onclick="switchCat('${it.id}')">
+          <span>${it.name}</span>
+          <span class="nav-badge">${it.count}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('navModules').innerHTML = D.modules.map(m => {
+        const cnt = list.filter(x => x.module === m.id).length;
+        return `
+          <button class="nav-btn ${currentCat === m.id ? 'active' : ''}" onclick="switchCat('${m.id}')">
+            <span>${m.name}</span>
+            <span class="nav-badge">${cnt}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchCat(catId) {
+      currentCat = catId;
+      document.getElementById('searchInput').value = '';
+      renderNav();
+      renderCards();
+    }
+
+    function renderCards() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const all = Object.values(D.indicators);
+      let list = [];
+      let title = '';
+
+      if (q) {
+        list = all.filter(x => `${x.id} ${x.name} ${x.officialSource} ${x.plainDefinition}`.toLowerCase().includes(q));
+        title = `搜索：“${q}”`;
+      } else if (currentCat === 'FOCUS') {
+        list = CORE_FOCUS_IDS.map(id => D.indicators[id]).filter(Boolean);
+        title = '重点关注';
+      } else if (currentCat === 'EXTREME') {
+        list = all.filter(x => x.percentile5Y >= 85 || x.percentile5Y <= 15);
+        title = '近5年极端分位信号 (>=85% 或 <=15%)';
+      } else if (currentCat === 'ALL') {
+        list = all;
+        title = '全部 32 项官方指标';
+      } else {
+        const m = D.modules.find(x => x.id === currentCat);
+        list = all.filter(x => x.module === currentCat);
+        title = m ? m.name : '模块指标';
+      }
+
+      document.getElementById('secHeading').textContent = title;
+      document.getElementById('secCount').textContent = `共 ${list.length} 项 · 点击卡片查看趋势与释义`;
+
+      document.getElementById('cardsGrid').innerHTML = list.map(ind => {
+        const col = pctColor(ind.percentile5Y);
+        const sign = ind.momDelta > 0 ? '+' : '';
+        return `
+          <article class="ind-card" onclick="openIndDrawer('${ind.id}')">
+            <div>
+              <div class="ind-meta-row">
+                <span class="region-pill reg-${ind.region}">${REGION_TEXT[ind.region] || ind.region}</span>
+                <span>${ind.frequency}</span>
+              </div>
+              <h3 class="ind-title">${cleanShortTitle(ind.name)}</h3>
+            </div>
+
+            <div class="ind-val-row">
+              <div>
+                <span class="ind-val">${ind.current}</span>
+                <span class="ind-unit">${ind.unit}</span>
+              </div>
+              <span class="ind-mom">环比 ${sign}${ind.momDelta}</span>
+            </div>
+
+            <div class="pct-block">
+              <div class="pct-row">
+                <span>近 5 年分位</span>
+                <span style="font-weight:700; color:${col}; font-family:var(--font-mono);">
+                  ${ind.percentile5Y}% (${ind.zScore5Y > 0 ? '+' : ''}${ind.zScore5Y}σ)
+                </span>
+              </div>
+              <div class="pct-bar-bg">
+                <div class="pct-bar-fill" style="width:${Math.max(4, ind.percentile5Y)}%; background:${col};"></div>
+              </div>
+            </div>
+
+            <div class="ind-verdict">${ind.autoVerdict}</div>
+
+            <div class="ind-foot" onclick="event.stopPropagation()">
+              <a class="src-anchor" href="${ind.officialUrl}" target="_blank" rel="noopener" title="${ind.officialSource}">
+                来源：${ind.officialSource} ↗
+              </a>
+              <span class="more-hint" onclick="openIndDrawer('${ind.id}')">详情 ›</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openIndDrawer(indId) {
+      const ind = D.indicators[indId];
+      if (!ind) return;
+      drawerState = { type: 'ind', id: indId };
+
+      const pair = BENCHMARK_PAIRS[indId] || {
+        rightName: '标普500指数',
+        getRight: () => D.auxSeries['_AUX_SPX'],
+        chartTag: 'CHART_US_LIQ_SPX'
+      };
+      const col = pctColor(ind.percentile5Y);
+      const sign = ind.momDelta > 0 ? '+' : '';
+      const matchedEvents = D.events.filter(ev => ev.relatedCharts.includes(pair.chartTag));
+
+      document.getElementById('drawerSub').textContent = `${REGION_TEXT[ind.region] || ind.region} · 指标代码 ${ind.id} · ${ind.frequency}`;
+      document.getElementById('drawerTitle').textContent = ind.name;
+
+      document.getElementById('drawerContent').innerHTML = `
+        <div class="info-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:#F4F8FD; border-color:rgba(0,102,204,0.18);">
+          <div>
+            <div class="info-label" style="color:var(--accent-blue);">官方权威数据溯源</div>
+            <div style="font-size:14px; font-weight:600; color:var(--text-primary);">${ind.officialSource}</div>
+            <div style="font-size:12px; color:var(--text-tertiary); font-family:var(--font-mono); margin-top:2px;">${ind.officialUrl}</div>
+          </div>
+          <a href="${ind.officialUrl}" target="_blank" rel="noopener" class="btn-pill primary" style="text-decoration:none;">
+            打开官方网站核验 ↗
+          </a>
+        </div>
+
+        <div class="kpi-row">
+          <div>
+            <div class="kpi-label">最新读数 (${D.meta.latestPeriod})</div>
+            <div class="kpi-num">${ind.current} <span style="font-size:12px; font-weight:500; color:var(--text-tertiary);">${ind.unit}</span></div>
+          </div>
+          <div>
+            <div class="kpi-label">上期读数 &amp; 环比</div>
+            <div class="kpi-num">${ind.previous} <span style="font-size:12px; color:var(--text-secondary);">(${sign}${ind.momDelta})</span></div>
+          </div>
+          <div>
+            <div class="kpi-label">近 5 年分位数</div>
+            <div class="kpi-num" style="color:${col};">${ind.percentile5Y}%</div>
+          </div>
+          <div>
+            <div class="kpi-label">5 年均值 &amp; 标准差</div>
+            <div class="kpi-num">${ind.mean5Y} <span style="font-size:12px; color:var(--text-secondary);">(${ind.zScore5Y > 0 ? '+' : ''}${ind.zScore5Y}σ)</span></div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div>
+              <div style="font-size:13.5px; font-weight:700;">2016–2026 历史趋势与跨资产对标</div>
+              <div style="font-size:11.5px; color:var(--text-tertiary);">左轴：${cleanShortTitle(ind.name)} (${ind.unit}) · 右轴：${pair.rightName}</div>
+            </div>
+          </div>
+          <div id="drawerChartDom" class="chart-dom"></div>
+        </div>
+
+        <div class="info-card" style="border-left:3px solid var(--accent-blue);">
+          <div class="info-label" style="color:var(--accent-blue);">当前判词与实操纪律</div>
+          <div class="info-body" style="font-weight:600;">${ind.autoVerdict}</div>
+          <div class="info-body" style="margin-top:6px; color:var(--text-secondary); font-size:13px;">操作准则：${ind.portfolioAction}</div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">指标定义</div>
+          <div class="info-body">${ind.plainDefinition}</div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">跨市场传导机制</div>
+          <div class="info-body">${ind.transmissionFormula}</div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">历史重大拐点复盘 (${matchedEvents.length} 个关联坐标)</div>
+          <div style="display:grid; gap:10px; margin-top:8px;">
+            ${matchedEvents.map(ev => `
+              <div style="padding:10px 12px; background:var(--bg-surface); border:1px solid var(--border-hairline); border-radius:8px;">
+                <div style="font-size:13px; font-weight:600;">
+                  <span style="font-family:var(--font-mono); color:var(--accent-blue); margin-right:6px;">${ev.date}</span>${ev.title}
+                </div>
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:3px;">宏观背景：${ev.macroTrigger}</div>
+                <div style="font-size:12px; color:var(--signal-green); margin-top:2px;">复盘启示：${ev.actionLesson}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      showDrawer();
+      setTimeout(() => initDualChart(cleanShortTitle(ind.name), ind.unit, smoothArr(ind.series), pair.rightName, smoothArr(pair.getRight()), matchedEvents, pair.zeroLine), 50);
+    }
+
+    function openThermometerDrawer() {
+      const qt = D.quantThermometer;
+      drawerState = { type: 'thermo', id: null };
+
+      document.getElementById('drawerSub').textContent = '量化资产配置模型 · 10因子历史分位数合成';
+      document.getElementById('drawerTitle').textContent = qt.modelName;
+
+      const renderFactorRows = (factors) => factors.map(f => `
+        <tr style="cursor:pointer;" onclick="openIndDrawer('${f.id}')" title="点击查看该因子指标详情">
+          <td style="font-weight:600; color:var(--accent-blue);">${f.name} ›</td>
+          <td style="font-family:var(--font-mono);">${f.weight}</td>
+          <td style="font-family:var(--font-mono);">${f.rawVal}</td>
+          <td style="font-family:var(--font-mono); font-weight:700;">${f.factorScore}</td>
+          <td style="color:var(--text-secondary);">${f.direction}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('drawerContent').innerHTML = `
+        <div class="info-card" style="border-left:3px solid var(--accent-blue); background:#F4F8FD;">
+          <div class="info-label" style="color:var(--accent-blue);">本周模型结论与调仓建议</div>
+          <div class="info-body" style="font-weight:700; font-size:15px; margin-bottom:4px;">
+            建议配比：${qt.recommendedWeight}（${qt.regimeLabel}）
+          </div>
+          <div class="info-body" style="font-size:13px; color:var(--text-secondary);">${qt.rebalanceAction}</div>
+        </div>
+
+        <div class="kpi-row">
+          <div>
+            <div class="kpi-label">红利防御配置温度</div>
+            <div class="kpi-num" style="color:var(--signal-green);">${qt.currentDividendScore} / 100</div>
+          </div>
+          <div>
+            <div class="kpi-label">科技投机进攻温度</div>
+            <div class="kpi-num" style="color:var(--accent-blue);">${qt.currentTechScore} / 100</div>
+          </div>
+          <div>
+            <div class="kpi-label">进攻-防御温度差</div>
+            <div class="kpi-num">${qt.currentSpread > 0 ? '+' : ''}${qt.currentSpread}</div>
+          </div>
+          <div>
+            <div class="kpi-label">建议红利底仓占比</div>
+            <div class="kpi-num">${qt.recommendedDivPct}%</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <div style="font-size:13.5px; font-weight:700; margin-bottom:2px;">2016–2026 双核温度计历史回测曲线</div>
+          <div style="font-size:11.5px; color:var(--text-tertiary); margin-bottom:8px;">左轴：红利防御温度 vs 科技进攻温度 (0~100) · 右轴：沪深300指数</div>
+          <div id="drawerChartDom" class="chart-dom"></div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">模型一：红利防御配置温度 5 因子构成（当前得分 ${qt.currentDividendScore} · 点击行可下钻对应指标）</div>
+          <table class="factor-table">
+            <thead>
+              <tr><th>构成因子</th><th>权重</th><th>最新读数</th><th>因子得分(0-100)</th><th>评分方向</th></tr>
+            </thead>
+            <tbody>${renderFactorRows(qt.dividendFactors)}</tbody>
+          </table>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">模型二：科技投机进攻温度 5 因子构成（当前得分 ${qt.currentTechScore} · 点击行可下钻对应指标）</div>
+          <table class="factor-table">
+            <thead>
+              <tr><th>构成因子</th><th>权重</th><th>最新读数</th><th>因子得分(0-100)</th><th>评分方向</th></tr>
+            </thead>
+            <tbody>${renderFactorRows(qt.techFactors)}</tbody>
+          </table>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">量化建模原理说明</div>
+          <div class="info-body" style="font-size:13px; color:var(--text-secondary);">
+            ${qt.methodology}<br/>
+            调仓公式：<code>建议红利权重 = Clamp(55% - 0.45 × (科技进攻温度 - 红利防御温度), 30%, 80%)</code>。当温度差处于 -15 至 +15 之间时保持底仓稳定，仅在温差突破 ±15 时提示阶段性调仓。
+          </div>
+        </div>
+      `;
+
+      showDrawer();
+      setTimeout(() => {
+        const dom = document.getElementById('drawerChartDom');
+        if (!dom) return;
+        if (activeChart) activeChart.dispose();
+        activeChart = echarts.init(dom);
+        activeChart.setOption({
+          backgroundColor: 'transparent',
+          tooltip: { trigger: 'axis', backgroundColor: 'rgba(255,255,255,0.96)', borderColor: 'rgba(0,0,0,0.08)', textStyle: { color: '#1D1D1F', fontSize: 12 } },
+          legend: { data: ['红利防御温度', '科技进攻温度', '沪深300指数'], top: 0, textStyle: { color: '#515154', fontSize: 12 } },
+          grid: { left: 46, right: 52, top: 34, bottom: 26 },
+          xAxis: { type: 'category', data: D.dates, axisLine: { lineStyle: { color: '#D2D2D7' } }, axisLabel: { color: '#86868B', fontSize: 11 } },
+          yAxis: [
+            { type: 'value', name: '温度(0-100)', min: 0, max: 100, axisLabel: { color: '#515154', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } } },
+            { type: 'value', name: '沪深300', scale: true, axisLabel: { color: '#86868B', fontSize: 11 }, splitLine: { show: false } }
+          ],
+          series: [
+            { name: '红利防御温度', type: 'line', yAxisIndex: 0, data: smoothArr(qt.history.dividendSeries), smooth: true, symbol: 'none', itemStyle: { color: '#007A45' }, lineStyle: { width: 2.4, color: '#007A45' } },
+            { name: '科技进攻温度', type: 'line', yAxisIndex: 0, data: smoothArr(qt.history.techSeries), smooth: true, symbol: 'none', itemStyle: { color: '#0066CC' }, lineStyle: { width: 2.4, color: '#0066CC' } },
+            { name: '沪深300指数', type: 'line', yAxisIndex: 1, data: smoothArr(D.auxSeries['_AUX_CSI300']), smooth: true, symbol: 'none', itemStyle: { color: '#9CA3AF' }, lineStyle: { width: 1.5, type: 'dashed', color: '#9CA3AF' } }
+          ]
+        });
+      }, 50);
+    }
+
+    function initDualChart(leftName, leftUnit, leftArr, rightName, rightArr, matchedEvents, zeroLine) {
+      const dom = document.getElementById('drawerChartDom');
+      if (!dom) return;
+      if (activeChart) activeChart.dispose();
+      activeChart = echarts.init(dom);
+
+      const markLines = [];
+      if (showEvents && matchedEvents) {
+        matchedEvents.forEach(ev => {
+          markLines.push({
+            xAxis: ev.date,
+            name: ev.title,
+            lineStyle: { color: '#86868B', type: 'dashed', width: 1.2 },
+            label: {
+              show: true,
+              formatter: ev.date + '\n' + ev.title.slice(0, 6),
+              color: '#515154',
+              fontSize: 10,
+              backgroundColor: 'rgba(255,255,255,0.92)',
+              borderColor: 'rgba(0,0,0,0.08)',
+              borderWidth: 1,
+              padding: [2, 5],
+              borderRadius: 4
+            }
+          });
+        });
+      }
+      if (zeroLine) {
+        markLines.push({
+          yAxis: 0,
+          lineStyle: { color: '#D12424', type: 'solid', width: 1.1 },
+          label: { show: true, formatter: '0轴', color: '#D12424', fontSize: 10 }
+        });
+      }
+
+      activeChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(255,255,255,0.96)',
+          borderColor: 'rgba(0,0,0,0.08)',
+          textStyle: { color: '#1D1D1F', fontSize: 12 },
+          extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,0.08); border-radius: 10px;'
+        },
+        legend: { data: [leftName, rightName], top: 0, textStyle: { color: '#515154', fontSize: 12 } },
+        grid: { left: 48, right: 52, top: 34, bottom: 26 },
+        xAxis: { type: 'category', data: D.dates, axisLine: { lineStyle: { color: '#D2D2D7' } }, axisLabel: { color: '#86868B', fontSize: 11 } },
+        yAxis: [
+          { type: 'value', name: leftUnit, scale: true, nameTextStyle: { color: '#0066CC', fontSize: 11 }, axisLabel: { color: '#515154', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(0,0,0,0.05)' } } },
+          { type: 'value', name: rightName, scale: true, nameTextStyle: { color: '#B86200', fontSize: 11 }, axisLabel: { color: '#86868B', fontSize: 11 }, splitLine: { show: false } }
+        ],
+        series: [
+          {
+            name: leftName,
+            type: 'line',
+            yAxisIndex: 0,
+            data: leftArr,
+            smooth: true,
+            symbol: 'none',
+            itemStyle: { color: '#0066CC' },
+            lineStyle: { width: 2.5, color: '#0066CC' },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(0,102,204,0.14)' },
+                { offset: 1, color: 'rgba(0,102,204,0.01)' }
+              ])
+            },
+            markLine: markLines.length ? { symbol: ['none', 'none'], data: markLines } : undefined
+          },
+          {
+            name: rightName,
+            type: 'line',
+            yAxisIndex: 1,
+            data: rightArr,
+            smooth: true,
+            symbol: 'none',
+            itemStyle: { color: '#D97706' },
+            lineStyle: { width: 1.9, color: '#D97706' }
+          }
+        ]
+      });
+    }
+
+    function openTransmissionDrawer() {
+      drawerState = { type: 'trans', id: null };
+      document.getElementById('drawerSub').textContent = '跨市场宏观因果链条 · 按需查阅';
+      document.getElementById('drawerTitle').textContent = '美国金融指标如何传导至 A 股哑铃与多品种？';
+
+      document.getElementById('drawerContent').innerHTML = `
+        <div class="info-card">
+          <div class="info-label" style="color:var(--accent-blue);">传导链一：全球无风险定价锚 → 中美科技股估值分母</div>
+          <div class="info-body">
+            1. <strong>源头：</strong>美国 CPI/核心PCE 与非农就业决定美联储联邦基金利率及缩表节奏。<br/>
+            2. <strong>管道：</strong>直接驱动 <strong>10Y 美债收益率</strong> 与 <strong>10Y TIPS 实际利率</strong>。<br/>
+            3. <strong>落点：</strong>全球长久期成长资产（纳指、A股科创50、AI算力）共用折现率逻辑；当 10Y 美债突破 4.6% 或 TIPS 突破 2.2% 时，科技股估值分母承压；利率回落时科技弹性释放。
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label" style="color:var(--signal-green);">传导链二：中美利差与国内低利率 → A 股红利低波底仓安全垫</div>
+          <div class="info-body">
+            1. <strong>源头：</strong>美联储高利率 vs 中国央行降息托底内需，导致 <strong>中美 10Y 国债利差深度倒挂 (-310bp)</strong>。<br/>
+            2. <strong>管道：</strong>国内 <strong>10Y 中债收益率下探至 1.56%</strong>，叠加铜金比处于低位，保险、养老金等长线机构面临固定收益“资产荒”。<br/>
+            3. <strong>落点：</strong>长线资金持续配置股息率约 4.9% 的 <strong>中证红利低波（股息利差高达 3.36%）</strong>，形成独立于海外波动的底仓安全垫。
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label" style="color:var(--signal-amber);">传导链三：美元净流动性与日元套利 → 标普500黑天鹅抄底扳机</div>
+          <div class="info-body">
+            1. <strong>源头：</strong>美元净流动性 (WALCL-TGA-RRP) 收缩，或日本央行加息引发 <strong>USD/JPY 套利交易平仓</strong>。<br/>
+            2. <strong>管道：</strong>7×24小时交易的 <strong>BTC</strong> 最先下跌预警 → <strong>CBOE VIX 恐慌指数飙破 30</strong>。<br/>
+            3. <strong>落点：</strong>此时核验 <strong>美国高收益企业债利差</strong>：若利差平稳（<4.5%），说明仅是流动性去杠杆“假摔错杀”；只要 <strong>场内标普500 ETF 溢价率 < 3.0%</strong>，即可分批动用备用金抄底。
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">传导链四：跨资产八大品种的角色分工</div>
+          <div class="info-body">
+            • <strong>黄金 &amp; 10Y TIPS：</strong>主权信用对冲与实际利率反身性锚。<br/>
+            • <strong>铜博士 &amp; 铜金比：</strong>验证全球制造业、电力电网与 AI 硬件真实资本开支，铜金比直接决定防御还是进攻占优。<br/>
+            • <strong>WTI 原油 &amp; CBOT 大豆：</strong>工业通胀与国内农业/食品 CPI 的先行哨兵。<br/>
+            • <strong>BTC &amp; 美元指数 (DXY) &amp; USD/JPY：</strong>全球宏观流动性松紧与套利杠杆平仓的高敏试纸。
+          </div>
+        </div>
+      `;
+      showDrawer();
+    }
+
+    function openWechatDrawer() {
+      const qt = D.quantThermometer;
+      const c = D.weeklyActionCompass;
+      drawerState = { type: 'wechat', id: null };
+      document.getElementById('drawerSub').textContent = 'PushPlus / 企业微信高优通道 · 平时静默';
+      document.getElementById('drawerTitle').textContent = '微信高优告警规则与周报预览';
+
+      document.getElementById('drawerContent').innerHTML = `
+        <div class="info-card" style="background:#F3FAF6; border-color:rgba(0,122,69,0.2);">
+          <div class="info-label" style="color:var(--signal-green);">P1 每周日 20:00 定投体检推送预览</div>
+          <div style="font-family:var(--font-mono); font-size:12.5px; white-space:pre-line; line-height:1.68; margin-top:6px;">【中美宏观与哑铃策略周报 | ${D.meta.latestPeriod}】
+━━━━━━━━━━━━━━━━━━━━━━
+双核温度计：红利防御 ${qt.currentDividendScore}分 vs 科技进攻 ${qt.currentTechScore}分 (差值 ${qt.currentSpread})
+本周建议配比：${qt.recommendedWeight}
+场内标普500 ETF：${c.spxEtfStatus}
+黑天鹅低吸扳机：${c.blackSwanTrigger}
+
+核心指标5年分位（附官方源）：
+• 红利低波股息利差：${D.indicators['CN_DIV_SPREAD'].current}%（${D.indicators['CN_DIV_SPREAD'].percentile5Y}%分位 · 中证/中债登）
+• 沪深300 ERP：${D.indicators['CN_CSI300_ERP'].current}%（${D.indicators['CN_CSI300_ERP'].percentile5Y}%分位 · 中证指数）
+• 中国 M1-M2 剪刀差：${D.indicators['CN_M1_M2_DIFF'].current}%（中国人民银行）
+• 10Y美债收益率：${D.indicators['US_10Y_YIELD'].current}% | VIX指数：${D.indicators['US_VIX_INDEX'].current}（FRED/CBOE）
+• 铜金比：${D.indicators['ASSET_COPPER_GOLD'].current} | 黄金：$${D.indicators['ASSET_GOLD'].current} | BTC：$${D.indicators['ASSET_BTC'].current}</div>
+        </div>
+
+        <div class="info-card" style="background:#FDF4F4; border-color:rgba(209,36,36,0.2);">
+          <div class="info-label" style="color:var(--signal-red);">P0 极端黑天鹅实时强提醒阈值（触发即推）</div>
+          <div class="info-body" style="display:grid; gap:6px; margin-top:4px; font-size:13px;">
+            <div>1. <strong>标普500暴跌抄底扳机：</strong>VIX &gt;= 30 且 高收益债利差 &lt; 5.0%（或 USD/JPY 单周急跌 &gt; 3.5% 套利错杀）</div>
+            <div>2. <strong>场内QDII溢价防坑：</strong>513500 / 159655 场内溢价率 &gt;= 3.0%（警告暂停场内追高）</div>
+            <div>3. <strong>A股满仓/止盈极值：</strong>沪深300 ERP &gt;= 85%分位 或 融资买入占比 &lt;= 6.5%（冰点）/ &gt;= 10.5%（过热）</div>
+            <div>4. <strong>二次通胀/流动性警报：</strong>WTI 原油 &gt;= $95/桶 或 美国 SOFR-IORB 利差 &gt;= 15bp</div>
+          </div>
+        </div>
+      `;
+      showDrawer();
+    }
+
+    function showDrawer() {
+      document.getElementById('backdrop').classList.add('open');
+      document.getElementById('drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('backdrop').classList.remove('open');
+      document.getElementById('drawer').classList.remove('open');
+    }
+
+    function setSmooth(mode) {
+      smoothMode = mode;
+      document.getElementById('btnSmooth').classList.toggle('active', mode === 'smooth');
+      document.getElementById('btnRaw').classList.toggle('active', mode === 'raw');
+      if (document.getElementById('drawer').classList.contains('open')) {
+        if (drawerState.type === 'ind') openIndDrawer(drawerState.id);
+        if (drawerState.type === 'thermo') openThermometerDrawer();
+      }
+    }
+
+    function toggleEvents() {
+      showEvents = !showEvents;
+      document.getElementById('btnEventToggle').textContent = `历史拐点线：${showEvents ? '开启' : '隐藏'}`;
+      if (document.getElementById('drawer').classList.contains('open') && drawerState.type === 'ind') {
+        openIndDrawer(drawerState.id);
+      }
+    }
+
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+    window.addEventListener('resize', () => { if (activeChart) activeChart.resize(); });
+
+    renderThermometer();
+    renderNav();
+    renderCards();
+
+
+
+  </script>
+</body>
+</html>

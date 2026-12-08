@@ -1,0 +1,87 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-07",
+  "description": "历史重大宏观政策拐点与黑天鹅事件坐标字典（用于在ECharts时序图表上自动打标垂直虚线与复盘提示）",
+  "events": [
+    {
+      "id": "EVT_2016_06",
+      "date": "2016-06-15",
+      "shortLabel": "供给侧改革+M1转正",
+      "title": "中国供给侧改革深化 & M1-M2剪刀差大幅转正",
+      "category": "CN_POLICY",
+      "color": "#10b981",
+      "relatedCharts": ["CHART_BARBELL_M1M2", "CHART_CN_CREDIT_PMI", "CHART_SOYBEAN_CPI"],
+      "impactSummary": "M1同比飙升至24.6%，M1-M2剪刀差冲至+12.8%，企业活期存款高增，大宗商品与顺周期蓝筹开启两年牛市。"
+    },
+    {
+      "id": "EVT_2018_12",
+      "date": "2018-12-24",
+      "shortLabel": "A股ERP+2σ极值大底",
+      "title": "美联储加息尾声 & A股沪深300 ERP突破+2σ历史黄金坑",
+      "category": "EXTREME_VALUATION",
+      "color": "#10b981",
+      "relatedCharts": ["CHART_CN_ERP", "CHART_CN_MARGIN", "CHART_US_RATES"],
+      "impactSummary": "贸易摩擦叠加金融去杠杆令沪深300 ERP触及6.8%（近5年99%分位），A股融资买入占比跌破5.8%冰点，随后开启2019-2020科技成长翻倍行情。"
+    },
+    {
+      "id": "EVT_2020_03",
+      "date": "2020-03-16",
+      "shortLabel": "疫情熔断+美联储无限QE",
+      "title": "COVID-19 全球美元流动性挤兑 & 美联储开启无限量QE",
+      "category": "BLACK_SWAN",
+      "color": "#ef4444",
+      "relatedCharts": ["CHART_US_LIQ_SPX", "CHART_VIX_HY", "CHART_SOFR_STRESS", "CHART_BTC_LIQ", "CHART_OIL_CPI"],
+      "impactSummary": "VIX飙至82.69历史极值，高收益债利差破10%，WTI原油跌入负值；美联储緊急降息至0并无限QE扩表，净流动性暴增，造就标普500、BTC与黄金史诗级买点。"
+    },
+    {
+      "id": "EVT_2021_11",
+      "date": "2021-11-10",
+      "shortLabel": "净流动性见顶/Taper前夜",
+      "title": "美联储净流动性增速见顶 & 40年最激进加息周期前夜",
+      "category": "US_POLICY",
+      "color": "#f59e0b",
+      "relatedCharts": ["CHART_US_LIQ_SPX", "CHART_GOLD_TIPS", "CHART_BTC_LIQ", "CHART_US_RATES"],
+      "impactSummary": "美国CPI破6%，在美联储正式加息前3个月，净流动性与RRP率先释放拐点信号，BTC于6.9万美元见顶，随后2022年10Y实际利率暴涨250bp，全球科技股与BTC腰斩。"
+    },
+    {
+      "id": "EVT_2022_10",
+      "date": "2022-10-24",
+      "shortLabel": "中债下行+红利三年长牛起点",
+      "title": "国内利率中枢下移 & A股红利低波开启三年相对收益长牛",
+      "category": "CN_STYLE_SHIFT",
+      "color": "#3b82f6",
+      "relatedCharts": ["CHART_DIVIDEND_SPREAD", "CHART_BARBELL_M1M2", "CHART_CN_US_SPREAD"],
+      "impactSummary": "10Y美债破4.2%压制科技估值，国内10Y国债下破2.7%并一路走向1.6%，M1-M2转负，中证红利低波凭借300bp+股息利差成为险资与底仓资金最强避风港。"
+    },
+    {
+      "id": "EVT_2023_03",
+      "date": "2023-03-13",
+      "shortLabel": "硅谷银行危机+BTFP隐形QE",
+      "title": "硅谷银行破产危机 & 美联储BTFP扩表+2万亿RRP释放",
+      "category": "LIQUIDITY_TURN",
+      "color": "#8b5cf6",
+      "relatedCharts": ["CHART_US_LIQ_SPX", "CHART_SOFR_STRESS", "CHART_BTC_LIQ", "CHART_US_RATES"],
+      "impactSummary": "高利率引爆银行账面浮亏，美联储推出BTFP工具两周扩表4000亿美元，叠加隔夜逆回购（ON RRP）释放超2万亿美元回流市场，推动标普500与AI科技在高息下走牛。"
+    },
+    {
+      "id": "EVT_2024_08",
+      "date": "2024-08-05",
+      "shortLabel": "日元套利平仓+VIX破60错杀",
+      "title": "日本央行加息引发套利平仓风暴 & VIX瞬时飙破60",
+      "category": "BLACK_SWAN",
+      "color": "#ef4444",
+      "relatedCharts": ["CHART_VIX_HY", "CHART_US_LIQ_SPX", "CHART_SPX_PREMIUM"],
+      "impactSummary": "日元急升引发全球高杠杆套利盘踩踏，VIX单日冲上65，但美国高收益债信用利差仅温和走阔（证伪系统性衰退），且场内标普ETF溢价率回落至0%附近，成为绝佳黄金低吸点。"
+    },
+    {
+      "id": "EVT_2024_09",
+      "date": "2024-09-24",
+      "shortLabel": "美联储降息50bp+中国924新政",
+      "title": "美联储开启首次50bp降息 & 中国“924”金融政策组合拳共振",
+      "category": "CN_POLICY",
+      "color": "#10b981",
+      "relatedCharts": ["CHART_CN_ERP", "CHART_CN_MARGIN", "CHART_BARBELL_M1M2", "CHART_CN_US_SPREAD"],
+      "impactSummary": "A股在沪深300 ERP突破+1.8σ极值、融资买入占比跌破5.5%冰点后，迎来央行互换便利、回购增持再贷款与政治局会议共振，科技成长端展现极强向上脉冲弹性。"
+    }
+  ]
+}
