@@ -63,6 +63,32 @@
     .brand-group { display: flex; align-items: baseline; gap: 12px; }
     .brand-name { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
     .brand-meta { font-size: 12px; color: var(--text-tertiary); }
+    .brand-meta-time {
+      cursor: pointer;
+      padding-left: 12px;
+      border-left: 1px solid var(--border-strong);
+      transition: color .15s ease;
+    }
+    .brand-meta-time:hover { color: var(--accent-blue); }
+    .toast-tip {
+      position: fixed;
+      left: 50%;
+      top: 70px;
+      transform: translateX(-50%) translateY(-8px);
+      background: #1D1D1F;
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 9px 16px;
+      border-radius: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index: 400;
+      max-width: 640px;
+      text-align: center;
+    }
+    .toast-tip.show { opacity: 0.95; transform: translateX(-50%) translateY(0); }
     .top-controls { display: flex; align-items: center; gap: 10px; }
 
     .seg-group {
@@ -577,6 +603,7 @@
     <div class="brand-group">
       <span class="brand-name">Macro &amp; Barbell</span>
       <span class="brand-meta" id="topMetaText">基准期 2026-12 · 32 项中美官方权威数据</span>
+      <span class="brand-meta brand-meta-time" id="topTimeText" onclick="openDataInfoDrawer()" title="点击查看各数据源实际取数日期与口径"></span>
     </div>
     <div class="top-controls">
       <div class="seg-group">
@@ -588,6 +615,8 @@
       <button class="btn-pill primary" onclick="openWechatDrawer()">微信告警规则</button>
     </div>
   </header>
+
+  <div class="toast-tip" id="toastTip"></div>
 
   <div class="shell">
     <aside class="sidebar">
@@ -609,7 +638,7 @@
             <h1 class="thermo-title">双核市场温度计与调仓模型</h1>
             <span class="thermo-tag" id="thermoRegimeTag"></span>
           </div>
-          <button class="link-action" onclick="openThermometerDrawer()">查看量化模型公式、10因子权重与10年回测 ›</button>
+          <button class="link-action" onclick="openThermometerDrawer()">查看量化模型公式、11因子权重与20年回测 ›</button>
         </div>
         <div class="thermo-grid" id="thermoGrid"></div>
       </section>
@@ -725,6 +754,11 @@
       const c = D.weeklyActionCompass;
       document.getElementById('topMetaText').textContent =
         `基准期 ${D.meta.latestPeriod} · ${D.meta.totalIndicators} 项中美官方权威数据`;
+      const tEl = document.getElementById('topTimeText');
+      if (tEl && D.meta.updatedAt) {
+        const stamp = String(D.meta.updatedAt).slice(0, 16);
+        tEl.textContent = `数据更新于 ${stamp}（北京时间）`;
+      }
       document.getElementById('thermoRegimeTag').textContent = qt.regimeLabel;
 
       const divDelta = (qt.currentDividendScore - qt.prevDividendScore).toFixed(1);
@@ -733,7 +767,7 @@
       document.getElementById('thermoGrid').innerHTML = `
         <div class="gauge-box" onclick="openThermometerDrawer()">
           <div class="gauge-head">
-            <span>红利防御配置温度 (5因子合成)</span>
+            <span>红利防御配置温度 (6因子合成)</span>
             <span class="chip chip-green">${qt.currentDividendScore >= 70 ? '高性价比区' : '中性配置区'}</span>
           </div>
           <div class="gauge-score-row">
@@ -786,7 +820,7 @@
             黑天鹅哨兵：${c.blackSwanTrigger}
           </div>
           <div class="gauge-foot">
-            <span>点击查看 2016–2026 调仓模型历史回测曲线</span>
+            <span>点击查看 2006–2026 调仓模型历史回测曲线</span>
             <span style="color:var(--accent-blue); font-weight:500;">回测详情 ›</span>
           </div>
         </div>
@@ -952,7 +986,7 @@
         <div class="chart-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div>
-              <div style="font-size:13.5px; font-weight:700;">2016–2026 历史趋势与跨资产对标</div>
+              <div style="font-size:13.5px; font-weight:700;">2006–2026 历史趋势与跨资产对标</div>
               <div style="font-size:11.5px; color:var(--text-tertiary);">左轴：${cleanShortTitle(ind.name)} (${ind.unit}) · 右轴：${pair.rightName}</div>
             </div>
           </div>
@@ -999,7 +1033,7 @@
       const qt = D.quantThermometer;
       drawerState = { type: 'thermo', id: null };
 
-      document.getElementById('drawerSub').textContent = '量化资产配置模型 · 10因子历史分位数合成';
+      document.getElementById('drawerSub').textContent = '量化资产配置模型 · 6+5因子历史分位数合成';
       document.getElementById('drawerTitle').textContent = qt.modelName;
 
       const renderFactorRows = (factors) => factors.map(f => `
@@ -1041,7 +1075,7 @@
         </div>
 
         <div class="chart-box">
-          <div style="font-size:13.5px; font-weight:700; margin-bottom:2px;">2016–2026 双核温度计历史回测曲线</div>
+          <div style="font-size:13.5px; font-weight:700; margin-bottom:2px;">2006–2026 双核温度计历史回测曲线</div>
           <div style="font-size:11.5px; color:var(--text-tertiary); margin-bottom:8px;">左轴：红利防御温度 vs 科技进攻温度 (0~100) · 右轴：沪深300指数</div>
           <div id="drawerChartDom" class="chart-dom"></div>
         </div>
@@ -1277,13 +1311,92 @@
       document.getElementById('drawer').classList.remove('open');
     }
 
+    function showToast(msg, ms) {
+      const el = document.getElementById('toastTip');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), ms || 2600);
+    }
+
+    function openDataInfoDrawer() {
+      const m = D.meta;
+      const cover = m.officialMonthlyCoverage || {};
+      const hits = m.liveOfficialHits || {};
+      drawerState = { type: 'datainfo', id: null };
+      document.getElementById('drawerSub').textContent = '数据新鲜度与官方源口径';
+      document.getElementById('drawerTitle').textContent = '数据更新时间与源口径明细';
+
+      const rows = Object.entries(cover)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => `<tr><td style="font-family:var(--font-mono);font-size:12px;">${k}</td><td style="text-align:right;font-family:var(--font-mono);">${v} 个月</td></tr>`)
+        .join('');
+
+      const hitRows = Object.entries(hits)
+        .filter(([k]) => !k.startsWith('HIST_'))
+        .map(([k, v]) => `<tr><td style="font-family:var(--font-mono);font-size:12px;">${k}</td><td style="text-align:right;font-family:var(--font-mono);">${v}</td></tr>`)
+        .join('');
+
+      document.getElementById('drawerContent').innerHTML = `
+        <div class="info-card" style="background:#F5F9FF; border-color:rgba(0,102,204,0.2);">
+          <div class="info-label" style="color:var(--accent-blue);">本次拉取时间</div>
+          <div style="font-family:var(--font-mono); font-size:13px; line-height:1.75; margin-top:6px;">
+            北京时间：${m.updatedAt || '—'}（${m.updatedAtTz || 'Asia/Shanghai'}）<br>
+            UTC 时间：${m.pulledAtUtc || '—'}
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">时间轴覆盖</div>
+          <div style="font-family:var(--font-mono); font-size:13px; line-height:1.75; margin-top:6px;">
+            ${m.historyStart || '—'} 至 ${m.latestPeriod || '—'}，共 <b>${m.totalMonths || '—'} 个月</b>月度周期<br>
+            注：图中所有点位均为月末值；日频官方源（中债登/美债）已在服务端聚合为月末收盘值
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">数据新鲜度分层（关键区别）</div>
+          <div style="font-size:12.5px; line-height:1.8; color:var(--text-secondary); margin-top:6px;">
+            ① <b>本次拉取时间</b>：上面那个时间戳，指脚本运行完成的时刻，每天早晚各一次。<br>
+            ② <b>源数据发布日期</b>：下面「最新官方快照」里各指标的最新值，它们自身的发布日可能早于拉取时间（例如中债收益率 T+0，而 CPI/社融为月更、滞后 10~15 天）。<br>
+            ③ <b>图表最近点位</b>：统一取月末，所以当月尚未走完时，最后一个点是上月末值。
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">最新官方快照（拉取到的实际数值）</div>
+          <table class="factor-table" style="margin-top:8px;">
+            <tbody>${hitRows || '<tr><td>本次无实时命中，使用上期缓存</td></tr>'}</tbody>
+          </table>
+        </div>
+
+        <div class="info-card">
+          <div class="info-label">真实官方月度观测值覆盖（非插值）</div>
+          <table class="factor-table" style="margin-top:8px;">
+            <tbody>${rows || '<tr><td>暂无统计</td></tr>'}</tbody>
+          </table>
+          <div style="font-size:12px; color:var(--text-tertiary); margin-top:8px; line-height:1.7;">
+            未列出的指标（VIX、高收益债利差、大宗商品、BTC、DXY 等）为历史锚点校准 + 本月实时快照，
+            已标注在各自卡片的官方源链接中，可点击逐项核验。
+          </div>
+        </div>
+      `;
+      document.getElementById('backdrop').classList.add('open');
+      document.getElementById('drawer').classList.add('open');
+    }
+
     function setSmooth(mode) {
       smoothMode = mode;
       document.getElementById('btnSmooth').classList.toggle('active', mode === 'smooth');
       document.getElementById('btnRaw').classList.toggle('active', mode === 'raw');
-      if (document.getElementById('drawer').classList.contains('open')) {
+      const drawerOpen = document.getElementById('drawer').classList.contains('open');
+      if (drawerOpen) {
         if (drawerState.type === 'ind') openIndDrawer(drawerState.id);
         if (drawerState.type === 'thermo') openThermometerDrawer();
+      } else {
+        showToast(mode === 'raw'
+          ? '已切换为原始数据视图 —— 该设置只作用于趋势图，请点击任意指标卡片打开图表查看原始采样'
+          : '已切换为平滑降噪视图 —— 该设置只作用于趋势图，请点击任意指标卡片查看');
       }
     }
 

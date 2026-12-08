@@ -1,43 +1,93 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "updatedAt": "2026-12-07",
-  "description": "历史重大宏观政策拐点与黑天鹅事件坐标字典（用于在ECharts时序图表上自动打标垂直虚线与复盘提示）",
+  "description": "20年（2006–2026）历史重大宏观政策拐点与黑天鹅事件坐标字典（用于在ECharts时序图表上自动打标垂直虚线与复盘提示）",
   "events": [
+    {
+      "id": "EVT_2007_10",
+      "date": "2007-10-16",
+      "title": "A股 6124 历史大顶 & 央行连续提准加息抗通胀",
+      "shortLabel": "A股6124泡沫见顶",
+      "category": "EXTREME_VALUATION",
+      "color": "#ef4444",
+      "relatedCharts": ["CHART_CN_ERP", "CHART_DIVIDEND_SPREAD", "CHART_CN_CREDIT_PMI"],
+      "impactSummary": "沪深300 PE冲破45倍，10Y中债收益率升至4.5%，沪深300股债风险溢价(ERP)跌至 -2.2% 的历史极端负值（买股票不如买国债），成为20年最经典的估值泡沫逃顶信号。"
+    },
+    {
+      "id": "EVT_2008_11",
+      "date": "2008-11-05",
+      "title": "全球次贷危机雷曼破产 & 中国“四万亿”基建刺激计划",
+      "shortLabel": "次贷危机+中国四万亿",
+      "category": "BLACK_SWAN",
+      "color": "#10b981",
+      "relatedCharts": ["CHART_US_LIQ_SPX", "CHART_VIX_HY", "CHART_BARBELL_M1M2", "CHART_CN_CREDIT_PMI", "CHART_COPPER_GOLD"],
+      "impactSummary": "VIX飙至80.86，美联储首次降息至0并启动QE1；中国推出四万亿刺激，2009年M1同比增速从7%暴涨至34.8%，M1-M2剪刀差转正，铜博士与A股顺周期翻倍。"
+    },
+    {
+      "id": "EVT_2011_08",
+      "date": "2011-08-05",
+      "title": "标普历史首次下调美国主权评级 & 欧债危机黄金见顶1920",
+      "shortLabel": "美债降级+黄金阶段顶",
+      "category": "US_POLICY",
+      "color": "#f59e0b",
+      "relatedCharts": ["CHART_GOLD_TIPS", "CHART_VIX_HY", "CHART_US_RATES"],
+      "impactSummary": "美债上限危机叠加欧债违约恐慌将10Y TIPS实际利率砸至 -0.8%，现货黄金冲上1920美元/盎司阶段大顶；随后美联储扭曲操作(OT)稳定长端预期。"
+    },
+    {
+      "id": "EVT_2013_06",
+      "date": "2013-06-20",
+      "title": "中国银行间“620钱荒” & 美联储伯南克 Taper Tantrum 缩减恐慌",
+      "shortLabel": "中国钱荒+美联储Taper",
+      "category": "LIQUIDITY_TURN",
+      "color": "#ef4444",
+      "relatedCharts": ["CHART_DIVIDEND_SPREAD", "CHART_US_RATES", "CHART_GOLD_TIPS", "CHART_CN_ERP"],
+      "impactSummary": "国内打击非标引发银行间隔夜拆借利率飙破13%，10Y中债冲上4.7%；同期伯南克暗示缩减QE令10Y美债实际利率一年飙升150bp，黄金暴跌28%，A股砸出1849点长周期大底。"
+    },
+    {
+      "id": "EVT_2015_06",
+      "date": "2015-06-12",
+      "title": "A股 5178 杠杆牛泡沫见顶 & “8·11”人民币汇率中间价改革",
+      "shortLabel": "5178杠杆顶+811汇改",
+      "category": "EXTREME_VALUATION",
+      "color": "#ef4444",
+      "relatedCharts": ["CHART_CN_MARGIN", "CHART_CN_ERP", "CHART_CN_US_SPREAD", "CHART_DIVIDEND_SPREAD"],
+      "impactSummary": "全市场融资余额突破2.27万亿、融资买入占比冲上18%的20年极值，创业板PE破130倍；清查场外配资叠加811汇改引发去杠杆踩踏，再次验证融资占比>10.5%必须止盈科技。"
+    },
     {
       "id": "EVT_2016_06",
       "date": "2016-06-15",
+      "title": "中国供给侧结构性改革深化 & M1-M2剪刀差冲至+12.8%",
       "shortLabel": "供给侧改革+M1转正",
-      "title": "中国供给侧改革深化 & M1-M2剪刀差大幅转正",
       "category": "CN_POLICY",
       "color": "#10b981",
-      "relatedCharts": ["CHART_BARBELL_M1M2", "CHART_CN_CREDIT_PMI", "CHART_SOYBEAN_CPI"],
-      "impactSummary": "M1同比飙升至24.6%，M1-M2剪刀差冲至+12.8%，企业活期存款高增，大宗商品与顺周期蓝筹开启两年牛市。"
+      "relatedCharts": ["CHART_BARBELL_M1M2", "CHART_CN_CREDIT_PMI", "CHART_SOYBEAN_CPI", "CHART_COPPER_GOLD"],
+      "impactSummary": "棚改货币化推动M1同比飙升至25.4%，M1-M2剪刀差冲至+12.8%，PPI由负转正结束54个月通缩，大宗商品与核心资产开启两年慢牛。"
     },
     {
       "id": "EVT_2018_12",
       "date": "2018-12-24",
+      "title": "中美贸易摩擦+金融去杠杆 & 沪深300 ERP突破+2σ历史黄金坑",
       "shortLabel": "A股ERP+2σ极值大底",
-      "title": "美联储加息尾声 & A股沪深300 ERP突破+2σ历史黄金坑",
       "category": "EXTREME_VALUATION",
       "color": "#10b981",
       "relatedCharts": ["CHART_CN_ERP", "CHART_CN_MARGIN", "CHART_US_RATES"],
-      "impactSummary": "贸易摩擦叠加金融去杠杆令沪深300 ERP触及6.8%（近5年99%分位），A股融资买入占比跌破5.8%冰点，随后开启2019-2020科技成长翻倍行情。"
+      "impactSummary": "贸易摩擦叠加资管新规去杠杆令沪深300 ERP触及6.4%（99%分位），A股融资买入占比跌破5.8%冰点，随后开启2019-2020半导体与核心资产翻倍行情。"
     },
     {
       "id": "EVT_2020_03",
       "date": "2020-03-16",
-      "shortLabel": "疫情熔断+美联储无限QE",
       "title": "COVID-19 全球美元流动性挤兑 & 美联储开启无限量QE",
+      "shortLabel": "疫情熔断+美联储无限QE",
       "category": "BLACK_SWAN",
       "color": "#ef4444",
       "relatedCharts": ["CHART_US_LIQ_SPX", "CHART_VIX_HY", "CHART_SOFR_STRESS", "CHART_BTC_LIQ", "CHART_OIL_CPI"],
-      "impactSummary": "VIX飙至82.69历史极值，高收益债利差破10%，WTI原油跌入负值；美联储緊急降息至0并无限QE扩表，净流动性暴增，造就标普500、BTC与黄金史诗级买点。"
+      "impactSummary": "VIX飙至82.69历史极值，高收益债利差破10%，WTI原油跌入负值；美联储紧急降息至0并无限QE扩表，净流动性暴增，造就标普500、BTC与黄金史诗级买点。"
     },
     {
       "id": "EVT_2021_11",
       "date": "2021-11-10",
-      "shortLabel": "净流动性见顶/Taper前夜",
       "title": "美联储净流动性增速见顶 & 40年最激进加息周期前夜",
+      "shortLabel": "净流动性见顶/加息前夜",
       "category": "US_POLICY",
       "color": "#f59e0b",
       "relatedCharts": ["CHART_US_LIQ_SPX", "CHART_GOLD_TIPS", "CHART_BTC_LIQ", "CHART_US_RATES"],
@@ -46,8 +96,8 @@
     {
       "id": "EVT_2022_10",
       "date": "2022-10-24",
-      "shortLabel": "中债下行+红利三年长牛起点",
-      "title": "国内利率中枢下移 & A股红利低波开启三年相对收益长牛",
+      "title": "国内利率中枢破位下行 & A股红利低波开启三年相对收益长牛",
+      "shortLabel": "中债下行+红利长牛起点",
       "category": "CN_STYLE_SHIFT",
       "color": "#3b82f6",
       "relatedCharts": ["CHART_DIVIDEND_SPREAD", "CHART_BARBELL_M1M2", "CHART_CN_US_SPREAD"],
@@ -56,8 +106,8 @@
     {
       "id": "EVT_2023_03",
       "date": "2023-03-13",
-      "shortLabel": "硅谷银行危机+BTFP隐形QE",
       "title": "硅谷银行破产危机 & 美联储BTFP扩表+2万亿RRP释放",
+      "shortLabel": "硅谷银行+BTFP隐形QE",
       "category": "LIQUIDITY_TURN",
       "color": "#8b5cf6",
       "relatedCharts": ["CHART_US_LIQ_SPX", "CHART_SOFR_STRESS", "CHART_BTC_LIQ", "CHART_US_RATES"],
@@ -66,22 +116,22 @@
     {
       "id": "EVT_2024_08",
       "date": "2024-08-05",
-      "shortLabel": "日元套利平仓+VIX破60错杀",
       "title": "日本央行加息引发套利平仓风暴 & VIX瞬时飙破60",
+      "shortLabel": "日元套利平仓+VIX错杀",
       "category": "BLACK_SWAN",
       "color": "#ef4444",
-      "relatedCharts": ["CHART_VIX_HY", "CHART_US_LIQ_SPX", "CHART_SPX_PREMIUM"],
+      "relatedCharts": ["CHART_VIX_HY", "CHART_US_LIQ_SPX", "CHART_SPX_PREMIUM", "CHART_USDJPY_CARRY"],
       "impactSummary": "日元急升引发全球高杠杆套利盘踩踏，VIX单日冲上65，但美国高收益债信用利差仅温和走阔（证伪系统性衰退），且场内标普ETF溢价率回落至0%附近，成为绝佳黄金低吸点。"
     },
     {
       "id": "EVT_2024_09",
       "date": "2024-09-24",
-      "shortLabel": "美联储降息50bp+中国924新政",
-      "title": "美联储开启首次50bp降息 & 中国“924”金融政策组合拳共振",
+      "title": "美联储开启首次50bp降息 & 中国“924”央行资本市场工具出台",
+      "shortLabel": "美联储降息+中国924新政",
       "category": "CN_POLICY",
       "color": "#10b981",
-      "relatedCharts": ["CHART_CN_ERP", "CHART_CN_MARGIN", "CHART_BARBELL_M1M2", "CHART_CN_US_SPREAD"],
-      "impactSummary": "A股在沪深300 ERP突破+1.8σ极值、融资买入占比跌破5.5%冰点后，迎来央行互换便利、回购增持再贷款与政治局会议共振，科技成长端展现极强向上脉冲弹性。"
+      "relatedCharts": ["CHART_CN_ERP", "CHART_CN_MARGIN", "CHART_BARBELL_M1M2", "CHART_CN_US_SPREAD", "CHART_DIVIDEND_SPREAD"],
+      "impactSummary": "A股在沪深300 ERP突破+1.8σ极值、融资买入占比跌破5.5%冰点后，迎来央行互换便利(SFISF)、1.75%股票回购增持再贷款与政治局会议共振，红利底仓与科技弹性双双强化。"
     }
   ]
 }

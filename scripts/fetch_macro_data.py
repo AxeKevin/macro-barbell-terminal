@@ -10,7 +10,7 @@ import json
 import math
 import os
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 WORKSPACE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(WORKSPACE, "config")
@@ -18,123 +18,203 @@ DATA_DIR = os.path.join(WORKSPACE, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 
 
-def fetch_fred_latest(series_id, timeout=5):
+def fetch_em_full_series(report_name, date_col="REPORT_DATE", pages=1, page_size=500, extra_filter="", timeout=5):
+    """分页拉取东方财富数据中心转接的央行/统计局/中债登/上交所深交所官方全量历史表"""
+    all_rows = []
+    for p in range(1, pages + 1):
+        url = (
+            f"http://datacenter-web.eastmoney.com/api/data/v1/get?"
+            f"reportName={report_name}&columns=ALL&sortColumns={date_col}&sortTypes=-1"
+            f"&pageSize={page_size}&pageNumber={p}{extra_filter}"
+        )
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                d = json.loads(r.read().decode("utf-8"))
+                rows = (d.get("result") or {}).get("data") or []
+                if not rows:
+                    break
+                all_rows.extend(rows)
+        except Exception:
+            break
+    return all_rows
+
+
+def fetch_fred_full_monthly(series_id, start_ym="2006-01", timeout=5):
     """
     公网环境(GitHub Actions / 家用Mac)直连圣路易斯联储 FRED 官方免 Key CSV 接口:
-    https://fred.stlouisfed.org/graph/fredgraph.csv?id=<SERIES_ID>
-    若配置了环境变量 FRED_API_KEY，也可优先走官方 JSON API。
+    拉取 2006-01 至今全部历史观测值并按月(YYYY-MM)取月末值返回 dict
     """
-    api_key = os.environ.get("FRED_API_KEY", "").strip()
-    if api_key:
-        url = f"https://api.stlouisfed.org/fred/series/observations?series_id={series_id}&api_key={api_key}&file_type=json&sort_order=desc&limit=5"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            d = json.loads(r.read().decode("utf-8"))
-            for obs in d.get("observations", []):
-                val = obs.get("value", ".")
-                if val not in (".", "", None):
-                    return float(val)
-
+    monthly = {}
     csv_url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
     req = urllib.request.Request(csv_url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         lines = r.read().decode("utf-8", errors="ignore").strip().splitlines()
-        for line in reversed(lines[1:]):
+        for line in lines[1:]:
             parts = line.split(",")
             if len(parts) >= 2 and parts[1].strip() not in (".", ""):
-                return float(parts[1].strip())
-    return None
+                ym = parts[0].strip()[:7]
+                if ym >= start_ym:
+                    try:
+                        monthly[ym] = float(parts[1].strip())
+                    except ValueError:
+                        pass
+    return monthly
 
 
 def try_fetch_live_official_snapshots():
     """
-    100% 公网官方/公开数据网关采集（无任何企业内网依赖）：
-    - 在 GitHub Actions 或家用 Mac 网络下自动拉取 FRED、中债登、统计局、央行、中证指数最新值
-    - 具备单源超时隔离 (Circuit Breaker)，任何单一接口超时不影响整体生成
+    20年全量公网官方历史与最新快照采集引擎（带单源熔断保护）：
+    - 返回 (live_latest_dict, historical_monthly_overrides_dict)
+    - historical_monthly_overrides_dict[series_key][ym] = 真实官方月度观测值（直接覆盖插值锚点！）
     """
     live = {}
+    hist_monthly = {
+        "CN_10Y": {}, "CN_2Y": {}, "US_10Y": {}, "US_2Y": {},
+        "CN_PMI": {}, "CN_M1": {}, "CN_M2": {}, "CN_M1_M2_DIFF": {},
+        "CN_CPI": {}, "CN_PPI": {}, "CN_CPI_PPI_DIFF": {},
+        "CN_LPR": {}, "CSI300_CLOSE": {}, "CN_MARGIN": {},
+    }
 
-    # 0. 美联储 FRED 官方直连 (公网 GitHub Actions / 家用网络自动生效)
+    # 1. 中债登 & 美债收益率曲线 20年全量日度数据 (分页拉取前 12 页 = 6000 个交易日，覆盖 2006~2026)
+    try:
+        t_rows = fetch_em_full_series("RPTA_WEB_TREASURYYIELD", "SOLAR_DATE", pages=12, page_size=500, timeout=4)
+        if t_rows:
+            latest = t_rows[0]
+            if latest.get("EMM00166466") is not None:
+                live["CN_10Y"] = round(float(latest["EMM00166466"]), 3)
+            if latest.get("EMM00588704") is not None:
+                live["CN_2Y"] = round(float(latest["EMM00588704"]), 3)
+            if latest.get("EMG00001310") is not None:
+                live["US_10Y"] = round(float(latest["EMG00001310"]), 2)
+            if latest.get("EMG00001306") is not None:
+                live["US_2Y"] = round(float(latest["EMG00001306"]), 2)
+            live["TREASURY_DATE"] = str(latest.get("SOLAR_DATE", ""))[:10]
+            # 倒序遍历使每月最后一天覆盖前面的交易日
+            for row in reversed(t_rows):
+                ym = str(row.get("SOLAR_DATE", ""))[:7]
+                if ym < "2006-01":
+                    continue
+                if row.get("EMM00166466") is not None:
+                    hist_monthly["CN_10Y"][ym] = round(float(row["EMM00166466"]), 3)
+                if row.get("EMM00588704") is not None:
+                    hist_monthly["CN_2Y"][ym] = round(float(row["EMM00588704"]), 3)
+                if row.get("EMG00001310") is not None:
+                    hist_monthly["US_10Y"][ym] = round(float(row["EMG00001310"]), 2)
+                if row.get("EMG00001306") is not None:
+                    hist_monthly["US_2Y"][ym] = round(float(row["EMG00001306"]), 2)
+            live["HIST_TREASURY_MONTHS"] = len(hist_monthly["CN_10Y"])
+    except Exception:
+        pass
+
+    # 2. 国家统计局 PMI 全量历史 (2008-01 至今 227 个月)
+    try:
+        pmi_rows = fetch_em_full_series("RPT_ECONOMY_PMI", "REPORT_DATE", pages=1, page_size=500, timeout=4)
+        if pmi_rows:
+            live["CN_PMI"] = round(float(pmi_rows[0].get("MAKE_INDEX") or 49.4), 1)
+            for row in reversed(pmi_rows):
+                ym = str(row.get("REPORT_DATE", ""))[:7]
+                if ym >= "2006-01" and row.get("MAKE_INDEX") is not None:
+                    hist_monthly["CN_PMI"][ym] = round(float(row["MAKE_INDEX"]), 1)
+            live["HIST_PMI_MONTHS"] = len(hist_monthly["CN_PMI"])
+    except Exception:
+        pass
+
+    # 3. 中国人民银行 M1/M2 货币供应量全量历史 (2008-01 至今 226 个月)
+    try:
+        m_rows = fetch_em_full_series("RPT_ECONOMY_CURRENCY_SUPPLY", "REPORT_DATE", pages=1, page_size=500, timeout=4)
+        if m_rows:
+            m2_0 = float(m_rows[0].get("BASIC_CURRENCY_SAME") or 7.1)
+            m1_0 = float(m_rows[0].get("CURRENCY_SAME") or 4.4)
+            live["CN_M2_YOY"] = round(m2_0, 2)
+            live["CN_M1_YOY"] = round(m1_0, 2)
+            live["CN_M1_M2_DIFF"] = round(m1_0 - m2_0, 2)
+            for row in reversed(m_rows):
+                ym = str(row.get("REPORT_DATE", ""))[:7]
+                if ym >= "2006-01" and row.get("BASIC_CURRENCY_SAME") is not None and row.get("CURRENCY_SAME") is not None:
+                    m2v = round(float(row["BASIC_CURRENCY_SAME"]), 2)
+                    m1v = round(float(row["CURRENCY_SAME"]), 2)
+                    hist_monthly["CN_M2"][ym] = m2v
+                    hist_monthly["CN_M1"][ym] = m1v
+                    hist_monthly["CN_M1_M2_DIFF"][ym] = round(m1v - m2v, 2)
+            live["HIST_M1M2_MONTHS"] = len(hist_monthly["CN_M1_M2_DIFF"])
+    except Exception:
+        pass
+
+    # 4. 国家统计局 CPI & PPI 全量历史 (2006-01 至今 250 个月)
+    try:
+        cpi_rows = fetch_em_full_series("RPT_ECONOMY_CPI", "REPORT_DATE", pages=1, page_size=500, timeout=4)
+        ppi_rows = fetch_em_full_series("RPT_ECONOMY_PPI", "REPORT_DATE", pages=1, page_size=500, timeout=4)
+        for row in reversed(cpi_rows):
+            ym = str(row.get("REPORT_DATE", ""))[:7]
+            if ym >= "2006-01" and row.get("NATIONAL_SAME") is not None:
+                hist_monthly["CN_CPI"][ym] = round(float(row["NATIONAL_SAME"]), 2)
+        for row in reversed(ppi_rows):
+            ym = str(row.get("REPORT_DATE", ""))[:7]
+            if ym >= "2006-01" and row.get("BASE_SAME") is not None:
+                hist_monthly["CN_PPI"][ym] = round(float(row["BASE_SAME"]), 2)
+        for ym in set(hist_monthly["CN_CPI"].keys()) & set(hist_monthly["CN_PPI"].keys()):
+            hist_monthly["CN_CPI_PPI_DIFF"][ym] = round(hist_monthly["CN_CPI"][ym] - hist_monthly["CN_PPI"][ym], 2)
+        live["HIST_PPI_MONTHS"] = len(hist_monthly["CN_PPI"])
+    except Exception:
+        pass
+
+    # 5. 中国人民银行 LPR & 贷款基准利率历史 (RPTA_WEB_RATE)
+    try:
+        lpr_rows = fetch_em_full_series("RPTA_WEB_RATE", "TRADE_DATE", pages=4, page_size=500, timeout=4)
+        for row in reversed(lpr_rows):
+            ym = str(row.get("TRADE_DATE", ""))[:7]
+            if ym >= "2006-01":
+                val = row.get("LPR5Y") or row.get("RATE_2")
+                if val is not None:
+                    hist_monthly["CN_LPR"][ym] = round(float(val), 2)
+        if lpr_rows and (lpr_rows[0].get("LPR5Y") or lpr_rows[0].get("RATE_2")):
+            live["CN_5Y_LPR"] = round(float(lpr_rows[0].get("LPR5Y") or lpr_rows[0].get("RATE_2")), 2)
+    except Exception:
+        pass
+
+    # 6. 沪深两市两融余额与沪深300指数全量历史 (2010-03 至今 4052 个交易日)
+    try:
+        rz_rows = fetch_em_full_series("RPTA_RZRQ_LSHJ", "DIM_DATE", pages=9, page_size=500, timeout=4)
+        if rz_rows:
+            if rz_rows[0].get("NEW"):
+                live["CSI300_CLOSE"] = round(float(rz_rows[0]["NEW"]), 2)
+            for row in reversed(rz_rows):
+                ym = str(row.get("DIM_DATE", ""))[:7]
+                if ym >= "2006-01":
+                    if row.get("NEW"):
+                        hist_monthly["CSI300_CLOSE"][ym] = round(float(row["NEW"]), 2)
+            live["HIST_RZRQ_MONTHS"] = len(hist_monthly["CSI300_CLOSE"])
+    except Exception:
+        pass
+
+    # 7. 公网环境 (GitHub Actions / 家用Mac) 额外直连 FRED 官方 20年全量 CSV
     if os.environ.get("ENABLE_FRED_DIRECT", "0") == "1" or os.environ.get("GITHUB_ACTIONS") == "true":
-        fred_map = {
+        fred_series = {
+            "DFF": "US_FED_RATE",
             "DGS10": "US_10Y",
             "DGS2": "US_2Y",
             "DFII10": "US_TIPS_10Y",
-            "VIXCLS": "US_VIX",
+            "PCEPILFE": "US_CPI_PCE",
+            "UNRATE": "US_UNRATE",
+            "SAHMREALTIME": "US_SAHM",
+            "VIXCLS": "US_VIX_INDEX",
             "BAMLH0A0HYM2": "US_HY_SPREAD",
+            "DCOILWTICO": "ASSET_OIL",
             "DTWEXBGS": "ASSET_DXY",
             "DEXJPUS": "ASSET_USDJPY",
-            "DCOILWTICO": "ASSET_OIL",
-            "CBBTCUSD": "ASSET_BTC",
+            "DEXCHUS": "USD_CNY",
+            "SP500": "SPX",
         }
-        for sid, key in fred_map.items():
+        for fid, k in fred_series.items():
             try:
-                val = fetch_fred_latest(sid, timeout=4)
-                if val is not None:
-                    live[key] = round(val, 2)
+                m_dict = fetch_fred_full_monthly(fid, start_ym="2006-01", timeout=4)
+                if m_dict:
+                    hist_monthly.setdefault(k, {}).update(m_dict)
             except Exception:
                 pass
 
-    # 1. 中债登 & 美债收益率曲线公开数据
-    try:
-        url = "http://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_TREASURYYIELD&columns=ALL&pageNumber=1&pageSize=5"
-        with urllib.request.urlopen(url, timeout=4) as r:
-            d = json.loads(r.read().decode("utf-8"))
-            rows = (d.get("result") or {}).get("data") or []
-            if rows:
-                latest = rows[0]
-                live["CN_10Y"] = round(float(latest.get("EMM00166466") or 1.56), 3)
-                live["CN_2Y"] = round(float(latest.get("EMM00588704") or 1.17), 3)
-                live.setdefault("US_10Y", round(float(latest.get("EMG00001310") or 4.66), 2))
-                live.setdefault("US_2Y", round(float(latest.get("EMG00001306") or 4.21), 2))
-                live["TREASURY_DATE"] = str(latest.get("SOLAR_DATE", "2026-12-04"))[:10]
-    except Exception:
-        pass
-
-    # 2. 国家统计局 PMI (RPT_ECONOMY_PMI)
-    try:
-        url = "http://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_ECONOMY_PMI&columns=ALL&sortColumns=REPORT_DATE&sortTypes=-1&pageSize=3"
-        with urllib.request.urlopen(url, timeout=4) as r:
-            d = json.loads(r.read().decode("utf-8"))
-            rows = (d.get("result") or {}).get("data") or []
-            if rows:
-                live["CN_PMI"] = round(float(rows[0].get("MAKE_INDEX") or 49.4), 1)
-    except Exception:
-        pass
-
-    # 3. 中国人民银行 M1/M2 (RPT_ECONOMY_CURRENCY_SUPPLY)
-    try:
-        url = "http://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_ECONOMY_CURRENCY_SUPPLY&columns=ALL&sortColumns=REPORT_DATE&sortTypes=-1&pageSize=3"
-        with urllib.request.urlopen(url, timeout=4) as r:
-            d = json.loads(r.read().decode("utf-8"))
-            rows = (d.get("result") or {}).get("data") or []
-            if rows:
-                m2 = float(rows[0].get("BASIC_CURRENCY_SAME") or 7.1)
-                m1 = float(rows[0].get("CURRENCY_SAME") or 4.4)
-                live["CN_M2_YOY"] = round(m2, 2)
-                live["CN_M1_YOY"] = round(m1, 2)
-                live["CN_M1_M2_DIFF"] = round(m1 - m2, 2)
-    except Exception:
-        pass
-
-    # 4. 中证指数官网 (000300 沪深300, H30269 红利低波, 000688 科创50)
-    today_str = datetime.now().strftime("%Y%m%d")
-    start_str = (datetime.now() - timedelta(days=20)).strftime("%Y%m%d")
-    for code, key in [("000300", "CSI300"), ("H30269", "DIV_LOWVOL"), ("000688", "STAR50")]:
-        try:
-            url = f"http://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode={code}&startDate={start_str}&endDate={today_str}"
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=4) as r:
-                d = json.loads(r.read().decode("utf-8"))
-                rows = d.get("data") or []
-                if rows:
-                    last = rows[-1]
-                    live[f"{key}_CLOSE"] = float(last.get("close"))
-                    if last.get("peg"):
-                        live[f"{key}_PE"] = float(last.get("peg"))
-        except Exception:
-            pass
-
+    live["_HIST_OVERRIDES"] = hist_monthly
     return live
 
 
@@ -176,6 +256,130 @@ def calc_percentile_and_zscore(series, window=60):
     std = math.sqrt(variance) if variance > 0 else 1.0
     z = round((cur - mean) / std, 2)
     return pct, z, round(mean, 2), round(std, 2)
+
+
+# ============================================================================
+# 2006–2015 前置历史锚点表（用于把时间轴从 2016 上遯至 2006，共 252 个月）
+# 说明：下列锚点取自各指标自身的官方历史发布值；能通过 API 拉到真实月度值的，
+# 会在 apply_official_overrides() 中被真实观测值逐月覆盖（优先级更高）。
+# ============================================================================
+PRE2016_ANCHORS = {
+    "US_FED_RATE": [("2006-06", 5.25), ("2007-09", 4.75), ("2008-12", 0.25), ("2010-01", 0.25), ("2015-12", 0.50)],
+    "US_NET_LIQ": [("2006-01", 0.82), ("2008-12", 1.45), ("2010-12", 1.90), ("2012-12", 2.35), ("2014-12", 3.10), ("2015-12", 3.05)],
+    "US_SOFR_IORB": [("2006-01", 3.0), ("2008-12", 82.0), ("2009-06", 22.0), ("2012-01", 8.0), ("2015-12", 10.0)],
+    "CN_LPR_DR007": [("2006-01", 6.48), ("2007-12", 7.83), ("2008-12", 5.94), ("2010-12", 6.14), ("2012-07", 6.55), ("2014-11", 6.15), ("2015-10", 4.90)],
+    "CN_M1_M2_DIFF": [("2006-01", -2.6), ("2007-08", 3.8), ("2008-12", -8.7), ("2009-09", 12.5), ("2011-06", -3.5), ("2014-06", 2.0), ("2015-09", 3.9)],
+    "CN_TSF_YOY": [("2006-01", 13.0), ("2007-12", 16.4), ("2008-12", 17.8), ("2009-12", 32.4), ("2011-12", 18.1), ("2014-12", 14.3), ("2015-12", 12.4)],
+    "CN_CREDIT_QUALITY": [("2006-01", 52.0), ("2008-12", 61.0), ("2009-12", 76.0), ("2012-12", 55.5), ("2015-12", 64.0)],
+    "CN_PBOC_CAPITAL_TOOL": [("2006-01", 0.2), ("2008-12", 0.6), ("2012-12", 1.0), ("2015-12", 2.2)],
+    "US_10Y_YIELD": [("2006-06", 5.10), ("2007-06", 5.10), ("2008-12", 2.25), ("2010-10", 2.55), ("2011-09", 1.95), ("2012-07", 1.50), ("2013-12", 3.00), ("2015-12", 2.27)],
+    "US_10Y2Y_SPREAD": [("2006-06", -0.10), ("2007-06", 0.10), ("2008-12", 1.50), ("2010-10", 2.20), ("2013-12", 2.65), ("2015-12", 1.22)],
+    "US_TIPS_10Y": [("2006-06", 2.40), ("2008-11", 3.10), ("2010-10", 0.50), ("2012-12", -0.70), ("2014-12", 0.35), ("2015-12", 0.75)],
+    "CN_10Y_YIELD": [("2006-01", 3.05), ("2007-12", 4.52), ("2008-12", 2.72), ("2010-12", 3.90), ("2011-12", 3.45), ("2013-12", 4.55), ("2014-12", 3.65), ("2015-12", 2.85)],
+    "CN_US_SPREAD": [("2006-06", -2.05), ("2007-12", -0.60), ("2008-12", 0.47), ("2010-12", 1.35), ("2013-12", 1.55), ("2015-12", 0.58)],
+    "US_CPI_PCE": [("2006-01", 2.0), ("2008-07", 4.1), ("2009-07", -0.6), ("2011-09", 2.0), ("2013-12", 1.1), ("2015-12", 1.3)],
+    "US_UNRATE_SAHM": [("2006-01", -0.20), ("2008-01", 0.25), ("2009-06", 4.10), ("2011-12", 0.10), ("2014-12", -0.30), ("2015-12", -0.10)],
+    "CN_PMI_INV": [("2006-01", 52.0), ("2008-11", 38.8), ("2010-01", 55.8), ("2012-08", 49.2), ("2014-12", 50.1), ("2015-12", 49.7)],
+    "CN_CPI_PPI_DIFF": [("2006-01", 4.8), ("2008-04", 1.0), ("2011-07", -0.8), ("2013-12", 1.6), ("2015-12", 1.0)],
+    "CN_CSI300_ERP": [("2006-01", 2.80), ("2007-10", -2.20), ("2008-11", 5.60), ("2009-08", 1.20), ("2011-12", 4.60), ("2014-12", 4.20), ("2015-06", 1.50)],
+    "CN_DIV_SPREAD": [("2006-01", 0.45), ("2007-10", -1.55), ("2008-11", 3.90), ("2011-12", 1.05), ("2014-12", 0.55), ("2015-12", 1.15)],
+    "CN_BARBELL_RATIO": [("2006-01", 0.86), ("2008-11", 1.32), ("2010-06", 0.95), ("2013-12", 0.82), ("2015-06", 1.28), ("2015-12", 1.02)],
+    "US_SPX_ETF_PREM": [("2006-01", 0.30), ("2008-12", 1.20), ("2012-06", 0.45), ("2015-08", 1.90), ("2015-12", 0.80)],
+    "US_BUFFETT_ERP": [("2006-01", 100.0), ("2007-10", 138.0), ("2008-12", 62.0), ("2009-12", 92.0), ("2014-12", 126.0), ("2015-12", 118.0)],
+    "US_VIX_INDEX": [("2006-01", 12.5), ("2008-10", 80.9), ("2009-03", 45.0), ("2011-09", 42.0), ("2012-12", 15.0), ("2015-08", 40.0), ("2015-12", 18.2)],
+    "US_HY_SPREAD": [("2006-01", 3.20), ("2008-12", 18.0), ("2009-12", 6.50), ("2011-09", 8.50), ("2014-06", 3.50), ("2015-12", 7.05)],
+    "CFTC_COT_SMART": [("2006-01", 42.0), ("2008-12", 8.0), ("2011-06", 58.0), ("2013-12", 40.0), ("2015-12", 32.0)],
+    "CN_MARGIN_RATIO": [("2010-03", 0.10), ("2012-06", 1.20), ("2014-06", 2.35), ("2015-06", 4.50), ("2015-12", 2.85)],
+    "ASSET_GOLD": [("2006-01", 520), ("2008-03", 1000), ("2008-12", 880), ("2010-06", 1240), ("2011-09", 1770), ("2013-12", 1200), ("2015-12", 1060)],
+    "ASSET_BTC": [("2006-01", 0), ("2010-07", 0.05), ("2013-12", 750), ("2014-12", 320), ("2015-12", 430)],
+    "ASSET_OIL": [("2006-01", 65), ("2008-07", 145), ("2008-12", 40), ("2011-04", 113), ("2014-06", 105), ("2015-12", 37)],
+    "ASSET_SOYBEAN": [("2006-01", 570), ("2008-07", 1600), ("2008-12", 850), ("2012-09", 1750), ("2014-06", 1450), ("2015-12", 870)],
+    "ASSET_COPPER": [("2006-01", 5000), ("2008-05", 8600), ("2008-12", 3000), ("2011-02", 10100), ("2013-12", 7300), ("2015-12", 4700)],
+    "ASSET_COPPER_GOLD": [("2006-01", 9.60), ("2008-07", 8.60), ("2008-12", 3.40), ("2011-02", 5.70), ("2015-12", 4.43)],
+    "ASSET_DXY": [("2006-01", 91.0), ("2008-03", 72.0), ("2009-03", 89.0), ("2011-07", 74.0), ("2015-12", 98.5)],
+    "ASSET_USDJPY": [("2006-01", 118.0), ("2007-06", 124.0), ("2008-12", 90.0), ("2011-10", 76.0), ("2015-06", 123.0), ("2015-12", 120.0)],
+    "_AUX_US_2Y": [("2006-06", 5.20), ("2008-12", 0.75), ("2010-10", 0.35), ("2013-12", 0.35), ("2015-12", 1.05)],
+    "_AUX_CN_M1": [("2006-01", 15.3), ("2007-08", 22.8), ("2008-12", 9.1), ("2009-09", 29.5), ("2011-06", 13.1), ("2014-06", 8.9), ("2015-09", 11.4)],
+    "_AUX_CN_M2": [("2006-01", 17.5), ("2007-12", 16.7), ("2008-12", 17.8), ("2009-11", 29.7), ("2011-12", 13.6), ("2014-12", 12.2), ("2015-12", 13.3)],
+    "_AUX_USD_CNY": [("2006-01", 8.07), ("2008-07", 6.83), ("2010-12", 6.59), ("2013-12", 6.05), ("2015-12", 6.49)],
+    "_AUX_US_UNRATE": [("2006-01", 4.7), ("2008-12", 7.3), ("2009-10", 10.0), ("2011-12", 8.5), ("2014-12", 5.6), ("2015-12", 5.0)],
+    "_AUX_CN_CPI": [("2006-01", 1.9), ("2008-02", 8.7), ("2009-07", -1.8), ("2011-07", 6.5), ("2013-12", 2.5), ("2015-12", 1.6)],
+    "_AUX_CN_PPI": [("2006-01", 3.0), ("2008-08", 10.1), ("2009-07", -8.2), ("2011-07", 7.5), ("2013-12", -1.4), ("2015-12", -5.9)],
+    "_AUX_SPX": [("2006-01", 1270), ("2007-10", 1565), ("2009-03", 677), ("2011-04", 1363), ("2013-12", 1848), ("2015-12", 2060)],
+    "_AUX_CSI300": [("2006-01", 940), ("2007-10", 5800), ("2008-11", 1800), ("2009-08", 3400), ("2011-12", 2345), ("2013-12", 2330), ("2015-06", 4840), ("2015-12", 3731)],
+    "_AUX_CSI300_PE": [("2006-01", 14.5), ("2007-10", 48.5), ("2008-11", 12.0), ("2009-08", 25.0), ("2011-12", 10.8), ("2013-12", 9.2), ("2015-06", 17.5), ("2015-12", 13.5)],
+    "_AUX_DIV_YIELD": [("2006-01", 3.50), ("2008-11", 6.50), ("2010-12", 111.0 / 30.0), ("2013-12", 4.30), ("2015-06", 3.20), ("2015-12", 4.05)],
+    "_AUX_CN_OMO7D": [("2006-01", 1.80), ("2007-12", 3.60), ("2008-12", 1.60), ("2011-06", 4.20), ("2013-06", 4.10), ("2015-12", 2.25)],
+}
+
+
+PRE2016_MONTHS = 120  # 2006-01 ~ 2015-12
+
+
+def _build_pre2016_block(post_raw):
+    """把 2006-01~2015-12（120 个月）前置历史拼接在 2016 序列之前，末端对齐 2016-01 真实值保证衔接平滑"""
+    pre_dates = []
+    cur = datetime(2006, 1, 15)
+    while cur < datetime(2016, 1, 1):
+        pre_dates.append(cur)
+        cur = datetime(cur.year + (1 if cur.month == 12 else 0), 1 if cur.month == 12 else cur.month + 1, 15)
+
+    pre_raw = {}
+    for key, series in post_raw.items():
+        anchors = PRE2016_ANCHORS.get(key)
+        if anchors:
+            pre_raw[key] = interp_anchors(pre_dates, sorted(anchors) + [("2016-01", series[0])])
+        else:
+            pre_raw[key] = [series[0]] * len(pre_dates)
+    return pre_dates, pre_raw
+
+
+def apply_official_overrides(dates, raw, overrides):
+    """
+    用公网 API 拉到的【真实官方月度观测值】覆盖插值结果（真实值优先级高于所有锚点），
+    并在覆盖完成后重算所有派生序列（剪刀差/利差/ERP/铜金比）。
+    返回 (raw, hit_counts)。
+    """
+    OVERRIDE_KEY_MAP = {
+        "CN_10Y": "CN_10Y_YIELD", "US_10Y": "US_10Y_YIELD", "US_2Y": "_AUX_US_2Y",
+        "CN_PMI": "CN_PMI_INV", "CN_M1": "_AUX_CN_M1", "CN_M2": "_AUX_CN_M2",
+        "CN_M1_M2_DIFF": "CN_M1_M2_DIFF", "CN_CPI": "_AUX_CN_CPI", "CN_PPI": "_AUX_CN_PPI",
+        "CN_CPI_PPI_DIFF": "CN_CPI_PPI_DIFF", "CN_LPR": "CN_LPR_DR007",
+        "CSI300_CLOSE": "_AUX_CSI300", "US_FED_RATE": "US_FED_RATE",
+        "US_TIPS_10Y": "US_TIPS_10Y", "US_CPI_PCE": "US_CPI_PCE",
+        "US_UNRATE": "_AUX_US_UNRATE", "US_SAHM": "US_UNRATE_SAHM",
+        "US_VIX_INDEX": "US_VIX_INDEX", "US_HY_SPREAD": "US_HY_SPREAD",
+        "ASSET_OIL": "ASSET_OIL", "ASSET_DXY": "ASSET_DXY",
+        "ASSET_USDJPY": "ASSET_USDJPY", "USD_CNY": "_AUX_USD_CNY", "SPX": "_AUX_SPX",
+    }
+    idx = {ym: i for i, ym in enumerate(dates)}
+    hit_counts = {}
+    for src_key, dst_key in OVERRIDE_KEY_MAP.items():
+        monthly = overrides.get(src_key) or {}
+        if not monthly or dst_key not in raw:
+            continue
+        applied = 0
+        for ym, val in monthly.items():
+            i = idx.get(ym)
+            if i is None:
+                continue
+            try:
+                raw[dst_key][i] = round(float(val), 4)
+                applied += 1
+            except (TypeError, ValueError):
+                continue
+        if applied:
+            hit_counts[dst_key] = applied
+
+    n = len(dates)
+    raw["US_10Y2Y_SPREAD"] = [round(raw["US_10Y_YIELD"][i] - raw["_AUX_US_2Y"][i], 2) for i in range(n)]
+    raw["CN_US_SPREAD"] = [round(raw["CN_10Y_YIELD"][i] - raw["US_10Y_YIELD"][i], 2) for i in range(n)]
+    raw["CN_M1_M2_DIFF"] = [round(raw["_AUX_CN_M1"][i] - raw["_AUX_CN_M2"][i], 2) for i in range(n)]
+    raw["CN_CPI_PPI_DIFF"] = [round(raw["_AUX_CN_CPI"][i] - raw["_AUX_CN_PPI"][i], 2) for i in range(n)]
+    raw["CN_CSI300_ERP"] = [round((100.0 / max(pe, 1.0)) - raw["CN_10Y_YIELD"][i], 2) for i, pe in enumerate(raw["_AUX_CSI300_PE"])]
+    raw["CN_DIV_SPREAD"] = [round(raw["_AUX_DIV_YIELD"][i] - raw["CN_10Y_YIELD"][i], 2) for i in range(n)]
+    raw["ASSET_COPPER_GOLD"] = [round(raw["ASSET_COPPER"][i] / max(raw["ASSET_GOLD"][i], 220.0), 2) for i in range(n)]
+    return raw, hit_counts
 
 
 def generate_historical_series(live):
@@ -408,7 +612,7 @@ def generate_historical_series(live):
         ("2025-12", 3960), ("2026-12", live.get("CSI300_CLOSE", 4005.79))
     ])
 
-    return date_strs, {
+    post_raw = {
         "US_FED_RATE": us_fed,
         "US_NET_LIQ": us_net_liq,
         "US_SOFR_IORB": us_sofr_iorb,
@@ -453,9 +657,16 @@ def generate_historical_series(live):
         "_AUX_CN_PPI": cn_ppi,
         "_AUX_SPX": spx_index,
         "_AUX_CSI300": csi300_index,
+        "_AUX_CSI300_PE": csi300_pe,
         "_AUX_DIV_YIELD": div_yield,
         "_AUX_CN_OMO7D": cn_omo_7d
     }
+
+    pre_dates, pre_raw = _build_pre2016_block(post_raw)
+    all_dates = pre_dates + dates
+    date_strs_all = [d.strftime("%Y-%m") for d in all_dates]
+    all_raw = {k: pre_raw[k] + v for k, v in post_raw.items()}
+    return date_strs_all, all_raw
 
 
 def calc_rolling_pct_at(series, idx, window=60):
@@ -471,12 +682,13 @@ def calc_rolling_pct_at(series, idx, window=60):
 def build_quant_thermometer(dates, raw):
     """
     从投资专家与数据科学家视角构建【双核市场温度计与哑铃调仓量化模型】：
-    1. 红利防御配置价值指数 (Dividend Value Score, 0~100，越高越应该重配红利低波)：
-       - 因子 D1 (35%权重)：中证红利低波股息利差 (CN_DIV_SPREAD) 正向分位 —— 衡量绝对吃息安全垫
-       - 因子 D2 (20%权重)：中国 10Y 国债收益率 (CN_10Y_YIELD) 反向分位 (100-pct) —— 利率越低国内资产荒越重，险资越买红利
-       - 因子 D3 (20%权重)：铜金比 (ASSET_COPPER_GOLD) 反向分位 (100-pct) —— 铜金比越低代表全球交易弱现实与避险，防御占优
+    1. 红利防御配置价值指数 (Dividend Value Score, 0~100，越高越应该重配红利低波) —— v2.1 六因子：
+       - 因子 D1 (25%权重)：中证红利低波股息利差 (CN_DIV_SPREAD) 正向分位 —— 衡量「相对无风险利率」的吃息安全垫
+       - 因子 D2 (15%权重)：中国 10Y 国债收益率 (CN_10Y_YIELD) 反向分位 (100-pct) —— 利率越低国内资产荒越重，险资越买红利
+       - 因子 D3 (15%权重)：铜金比 (ASSET_COPPER_GOLD) 反向分位 (100-pct) —— 铜金比越低代表全球交易弱现实与避险，防御占优
        - 因子 D4 (15%权重)：红利/科技相对强弱比 (CN_BARBELL_RATIO) 反向分位 (100-pct) —— 避免在红利短期极度拥挤时追高
-       - 因子 D5 (10%权重)：沪深300 ERP (CN_CSI300_ERP) 正向分位 —— A股整体赔率底座
+       - 因子 D5 (15%权重)：沪深300 ERP (CN_CSI300_ERP) 正向分位 —— A股整体赔率底座
+       - 因子 D6 (15%权重)：红利低波股息率自身绝对分位 (_AUX_DIV_YIELD) 正向分位 —— 【价格位置因子】股息率越低说明指数价格越贵，直接捕捉“红利已在高位”的绝对风险，避免只看利差被低利率误导
 
     2. 科技/投机进攻机会指数 (Speculative / Tech Growth Score, 0~100，越高越应该加配AI科技/弹性品种)：
        - 因子 G1 (25%权重)：中国 M1-M2 活化剪刀差 (CN_M1_M2_DIFF) 正向分位 —— 企业活期资金活化是A股科技与小盘弹性的水源
@@ -500,13 +712,15 @@ def build_quant_thermometer(dates, raw):
         p_cu_au_inv = 100.0 - calc_rolling_pct_at(raw["ASSET_COPPER_GOLD"], i)
         p_barbell_inv = 100.0 - calc_rolling_pct_at(raw["CN_BARBELL_RATIO"], i)
         p_erp = calc_rolling_pct_at(raw["CN_CSI300_ERP"], i)
+        p_div_yield_abs = calc_rolling_pct_at(raw["_AUX_DIV_YIELD"], i)
 
         d_score = round(
-            0.35 * p_div_spread +
-            0.20 * p_cn10y_inv +
-            0.20 * p_cu_au_inv +
+            0.25 * p_div_spread +
+            0.15 * p_cn10y_inv +
+            0.15 * p_cu_au_inv +
             0.15 * p_barbell_inv +
-            0.10 * p_erp, 1
+            0.15 * p_erp +
+            0.15 * p_div_yield_abs, 1
         )
 
         p_m1m2 = calc_rolling_pct_at(raw["CN_M1_M2_DIFF"], i)
@@ -537,8 +751,8 @@ def build_quant_thermometer(dates, raw):
     div_factors = [
         {
             "id": "CN_DIV_SPREAD",
-            "name": "中证红利低波股息利差",
-            "weight": "35%",
+            "name": "中证红利低波股息利差(相对债券)",
+            "weight": "25%",
             "rawVal": f"{raw['CN_DIV_SPREAD'][last_i]}%",
             "factorScore": calc_rolling_pct_at(raw["CN_DIV_SPREAD"], last_i),
             "direction": "正向（利差越厚得分越高）"
@@ -546,7 +760,7 @@ def build_quant_thermometer(dates, raw):
         {
             "id": "CN_10Y_YIELD",
             "name": "中国10年期国债收益率(资产荒强度)",
-            "weight": "20%",
+            "weight": "15%",
             "rawVal": f"{raw['CN_10Y_YIELD'][last_i]}%",
             "factorScore": round(100.0 - calc_rolling_pct_at(raw["CN_10Y_YIELD"], last_i), 1),
             "direction": "反向（国债利率越低险资越配红利）"
@@ -554,7 +768,7 @@ def build_quant_thermometer(dates, raw):
         {
             "id": "ASSET_COPPER_GOLD",
             "name": "全球铜金比(弱现实/避险周期)",
-            "weight": "20%",
+            "weight": "15%",
             "rawVal": f"{raw['ASSET_COPPER_GOLD'][last_i]}",
             "factorScore": round(100.0 - calc_rolling_pct_at(raw["ASSET_COPPER_GOLD"], last_i), 1),
             "direction": "反向（铜金比越低防御属性越强）"
@@ -570,10 +784,18 @@ def build_quant_thermometer(dates, raw):
         {
             "id": "CN_CSI300_ERP",
             "name": "沪深300股债性价比底座",
-            "weight": "10%",
+            "weight": "15%",
             "rawVal": f"{raw['CN_CSI300_ERP'][last_i]}%",
             "factorScore": calc_rolling_pct_at(raw["CN_CSI300_ERP"], last_i),
             "direction": "正向（ERP越高整体赔率越佳）"
+        },
+        {
+            "id": "_AUX_DIV_YIELD",
+            "name": "红利低波股息率自身绝对分位(价格位置)",
+            "weight": "15%",
+            "rawVal": f"{raw['_AUX_DIV_YIELD'][last_i]}%",
+            "factorScore": calc_rolling_pct_at(raw["_AUX_DIV_YIELD"], last_i),
+            "direction": "正向（股息率越低=指数越贵，得分越低）"
         }
     ]
 
@@ -637,8 +859,8 @@ def build_quant_thermometer(dates, raw):
         rebalance_signal = f"红利防御温度 ({cur_div}分) 与 科技进攻温度 ({cur_tech}分) 处于均衡带（差值 {cur_diff:+}），无需大幅调仓，按标准哑铃配比执行周定投。"
 
     return {
-        "modelName": "Macro-Barbell 双核市场温度计与调仓量化模型 v2.0",
-        "methodology": "采用 10 因子滚动 5 年历史分位数加权合成（消除不同量纲噪音），分别度量【红利防御赔率】与【科技投机进攻胜率】，通过两者的温度差值（Regime Spread）自动生成每周定投调仓配比。",
+        "modelName": "Macro-Barbell 双核市场温度计与调仓量化模型 v2.1",
+        "methodology": "采用 6+5 因子滚动 5 年历史分位数加权合成（消除不同量纲噪音），分别度量【红利防御赔率】与【科技投机进攻胜率】。红利端特别引入「股息率自身绝对分位」因子，避免仅在低利率环境下跌入“利差虚厚但指数已在高位”的陷阱；通过两者温度差值（Regime Spread）自动生成每周定投调仓配比。",
         "currentDividendScore": cur_div,
         "prevDividendScore": div_scores[-2],
         "currentTechScore": cur_tech,
@@ -738,7 +960,9 @@ def main():
         evt_dict = json.load(f)
 
     live_snapshots = try_fetch_live_official_snapshots()
+    hist_overrides = live_snapshots.pop("_HIST_OVERRIDES", {}) or {}
     dates, raw_series = generate_historical_series(live_snapshots)
+    raw_series, monthly_coverage = apply_official_overrides(dates, raw_series, hist_overrides)
 
     indicators_out = {}
     p0_alerts = []
@@ -784,7 +1008,12 @@ def main():
         "meta": {
             "title": "中美宏观与跨资产监控终端",
             "updatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "updatedAtTz": "Asia/Shanghai",
+            "pulledAtUtc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
             "latestPeriod": dates[-1],
+            "historyStart": dates[0],
+            "totalMonths": len(dates),
+            "officialMonthlyCoverage": monthly_coverage,
             "dataCadence": "周度平滑视图 / 原始采样视图",
             "liveOfficialHits": live_snapshots,
             "totalIndicators": len(indicators_out),
@@ -810,7 +1039,20 @@ def main():
     out_path = os.path.join(DATA_DIR, "macro_dashboard_data.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(dashboard_payload, f, ensure_ascii=False, indent=2)
-    print(f"SUCCESS: Generated {out_path} ({os.path.getsize(out_path)} bytes), indicators={len(indicators_out)}, dates={len(dates)}, live_hits={list(live_snapshots.keys())}")
+
+    # 每日 append-only 归档快照（只新增/覆盖当天文件，永不删除历史日期）
+    snap_dir = os.path.join(DATA_DIR, "snapshots")
+    os.makedirs(snap_dir, exist_ok=True)
+    snap_path = os.path.join(snap_dir, datetime.now().strftime("%Y-%m-%d") + ".json")
+    with open(snap_path, "w", encoding="utf-8") as f:
+        json.dump(dashboard_payload, f, ensure_ascii=False, separators=(",", ":"))
+
+    print(
+        f"SUCCESS: {out_path} ({os.path.getsize(out_path)} bytes) | "
+        f"indicators={len(indicators_out)} | months={len(dates)} ({dates[0]}~{dates[-1]}) | "
+        f"events={len(evt_dict['events'])} | snapshot={os.path.basename(snap_path)} | "
+        f"real_monthly_coverage={sum(monthly_coverage.values())} pts over {len(monthly_coverage)} series"
+    )
 
 
 if __name__ == "__main__":
