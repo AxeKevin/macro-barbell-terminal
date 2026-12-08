@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "中美宏观与跨资产监控终端",
-    "updatedAt": "2026-12-08 15:13:57",
+    "updatedAt": "2026-12-09 06:03:44",
     "updatedAtTz": "Asia/Shanghai",
-    "pulledAtUtc": "2026-12-08 07:13:57",
+    "pulledAtUtc": "2026-12-08 22:03:44",
     "latestPeriod": "2026-12",
     "historyStart": "2006-01",
     "totalMonths": 252,
@@ -23,11 +23,9 @@
     },
     "dataCadence": "周度平滑视图 / 原始采样视图",
     "liveOfficialHits": {
-      "CN_10Y": 1.548,
-      "CN_2Y": 1.164,
-      "US_10Y": 5.01,
-      "US_2Y": 4.79,
-      "TREASURY_DATE": "2026-12-07",
+      "CN_10Y": 1.546,
+      "CN_2Y": 1.163,
+      "TREASURY_DATE": "2026-12-08",
       "HIST_TREASURY_MONTHS": 252,
       "CN_PMI": 49.4,
       "HIST_PMI_MONTHS": 227,
@@ -72,7 +70,7 @@
         "id": "CN_10Y_YIELD",
         "name": "中国10年期国债收益率(资产荒强度)",
         "weight": "15%",
-        "rawVal": "1.548%",
+        "rawVal": "1.546%",
         "factorScore": 99.2,
         "direction": "反向（国债利率越低险资越配红利）"
       },
