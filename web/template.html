@@ -724,6 +724,61 @@
       margin: 0 2px;
     }
     .ind-inline-chip:hover { background: #D6EAFF; }
+
+    /* Alert Center */
+    .alert-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      transition: border-color 0.18s;
+    }
+    .alert-strip:hover { border-color: rgba(209, 36, 36, 0.32); }
+    .alert-strip.is-active { border-left: 3px solid var(--signal-red); }
+    .alert-strip-title { font-weight: 700; color: var(--text-primary); font-size: 13px; }
+    .alert-strip-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--signal-red-bg);
+      color: var(--signal-red);
+    }
+    .alert-strip-tag.calm { background: var(--signal-green-bg); color: var(--signal-green); }
+    .alert-rule-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 150px 92px;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      cursor: pointer;
+    }
+    .alert-rule-row:hover { background: var(--bg-subtle); }
+    .alert-rule-row:last-child { border-bottom: none; }
+    @media (max-width: 760px) { .alert-rule-row { grid-template-columns: 64px 1fr; } }
+    .lvl-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 0;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .lvl-P0 { background: var(--signal-red-bg); color: var(--signal-red); }
+    .lvl-P1 { background: var(--signal-amber-bg); color: var(--signal-amber); }
+    .lvl-P2 { background: var(--bg-pill); color: var(--text-secondary); }
+    .alert-rule-name { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+    .alert-rule-cond { font-size: 11.5px; color: var(--text-tertiary); margin-top: 2px; }
+    .alert-rule-metric { font-family: var(--font-mono); font-size: 12.5px; text-align: right; }
+    .alert-rule-state { font-size: 11.5px; font-weight: 700; text-align: right; }
   </style>
 </head>
 <body>
@@ -756,11 +811,17 @@
       <div class="nav-section-title">六大传导模块</div>
       <div id="navModules"></div>
       <div class="nav-divider"></div>
+      <div class="nav-section-title">风险告警</div>
+      <div id="navAlert"></div>
+      <div class="nav-divider"></div>
       <div class="nav-section-title">实战认知体系</div>
       <div id="navTutorial"></div>
     </aside>
 
     <main class="main-col">
+      <!-- Alert Strip -->
+      <div class="alert-strip" id="alertStrip" onclick="switchCat('ALERTS')"></div>
+
       <!-- Quantitative Market Thermometer -->
       <section class="thermometer-panel" id="thermoSection">
         <div class="thermo-top">
@@ -784,6 +845,9 @@
 
       <!-- Systematic Macro Tutorial View -->
       <section class="tutorial-view" id="tutorialSection"></section>
+
+      <!-- Alert Center View -->
+      <section class="tutorial-view" id="alertSection"></section>
     </main>
   </div>
 
@@ -995,6 +1059,14 @@
           <span class="nav-badge">5章</span>
         </button>
       `;
+
+      const ac = D.alertCenter || { activeCount: 0, totalRules: 0 };
+      document.getElementById('navAlert').innerHTML = `
+        <button class="nav-btn ${currentCat === 'ALERTS' ? 'active' : ''}" onclick="switchCat('ALERTS')">
+          <span>告警中心</span>
+          <span class="nav-badge" style="${ac.activeCount ? 'background:var(--signal-red-bg); color:var(--signal-red);' : ''}">${ac.activeCount}/${ac.totalRules}</span>
+        </button>
+      `;
     }
 
     function onSearchInput() {
@@ -1013,12 +1085,23 @@
       if (catId === 'TUTORIAL') {
         document.getElementById('thermoSection').style.display = 'none';
         document.getElementById('cardsSection').style.display = 'none';
+        document.getElementById('alertSection').style.display = 'none';
+        document.getElementById('alertStrip').style.display = 'none';
         document.getElementById('tutorialSection').style.display = 'flex';
         renderTutorialView('ALL');
+      } else if (catId === 'ALERTS') {
+        document.getElementById('thermoSection').style.display = 'none';
+        document.getElementById('cardsSection').style.display = 'none';
+        document.getElementById('tutorialSection').style.display = 'none';
+        document.getElementById('alertStrip').style.display = 'none';
+        document.getElementById('alertSection').style.display = 'flex';
+        renderAlertCenter();
       } else {
         document.getElementById('thermoSection').style.display = '';
         document.getElementById('cardsSection').style.display = 'flex';
         document.getElementById('tutorialSection').style.display = 'none';
+        document.getElementById('alertSection').style.display = 'none';
+        document.getElementById('alertStrip').style.display = '';
         renderCards();
       }
     }
@@ -1495,8 +1578,89 @@
       renderTutChap5();
     }
 
-    function renderTutChap1() {
-      const ind = D.indicators;
+    function renderAlertBanner() {
+      const ac = D.alertCenter || { activeCount: 0, totalRules: 0, activeTitles: [], evaluationCadence: '' };
+      const el = document.getElementById('alertStrip');
+      if (!el) return;
+      if (ac.activeCount > 0) {
+        el.classList.add('is-active');
+        el.innerHTML = `
+          <span class="alert-strip-tag">${ac.activeCount} 条生效</span>
+          <span class="alert-strip-title">${ac.activeTitles.join(' · ')}</span>
+          <span style="flex:1; text-align:right; color:var(--accent-blue);">展开告警中心 ›</span>
+        `;
+      } else {
+        el.classList.remove('is-active');
+        el.innerHTML = `
+          <span class="alert-strip-tag calm">全部静默</span>
+          <span class="alert-strip-title">${ac.totalRules} 条风险规则当前均未触发</span>
+          <span style="flex:1; text-align:right; color:var(--text-tertiary);">${ac.evaluationCadence || ''} ›</span>
+        `;
+      }
+    }
+
+    function renderAlertCenter() {
+      const ac = D.alertCenter;
+      const el = document.getElementById('alertSection');
+      if (!el || !ac) return;
+
+      const rows = ac.rules.map(r => {
+        const isActive = r.triggered;
+        const metricText = r.currentPct !== null && r.currentPct !== undefined
+          ? `${r.current}${r.unit} · ${r.currentPct}%分位`
+          : `${r.current}${r.unit}`;
+        return `
+          <div class="alert-rule-row" onclick="openIndDrawer('${r.metric}')">
+            <span class="lvl-pill lvl-${r.level}">${r.level}</span>
+            <div>
+              <div class="alert-rule-name">${r.title}</div>
+              <div class="alert-rule-cond">触发条件：${r.condition}　｜　历史触发 ${r.triggerCount} 次${r.lastTriggerDate ? '，最近 ' + r.lastTriggerDate : ''}</div>
+            </div>
+            <div class="alert-rule-metric" style="color:${isActive ? 'var(--signal-red)' : 'var(--text-primary)'};">${metricText}</div>
+            <div class="alert-rule-state" style="color:${isActive ? 'var(--signal-red)' : 'var(--text-tertiary)'};">
+              ${isActive ? '已触发 ›' : '静默 ›'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const timeline = ac.rules
+        .filter(r => r.recentTriggerDates && r.recentTriggerDates.length)
+        .map(r => `<div style="font-size:12.5px; color:var(--text-secondary); line-height:1.85;">
+            <strong style="color:var(--text-primary);">${r.title}</strong>：${r.recentTriggerDates.join(' · ')}
+          </div>`).join('');
+
+      el.innerHTML = `
+        <div class="tut-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap;">
+            <div>
+              <span class="tut-chap-badge">RISK ALERT CENTER</span>
+              <h2 class="tut-title">风险告警中心 · ${ac.activeCount} / ${ac.totalRules} 条规则生效</h2>
+              <p class="tut-lead">
+                共 ${ac.totalRules} 条写死的宏观规则，基于 2006–2026 全部真实序列逐月回溯。<strong>当前评估期：${ac.evaluatedPeriod}</strong>，评估节奏：${ac.evaluationCadence}。点任意一行直接下钻该指标 20 年趋势。
+              </p>
+            </div>
+          </div>
+          <div style="border:1px solid var(--border-hairline); border-radius:var(--radius-md); overflow:hidden;">
+            ${rows}
+          </div>
+          <div class="tut-grid-2">
+            <div class="tut-box">
+              <div class="tut-box-title">历史触发时间线（每条规则最近 6 次）</div>
+              <div class="tut-box-body" style="display:grid; gap:4px;">${timeline || '暂无历史触发记录'}</div>
+            </div>
+            <div class="tut-box">
+              <div class="tut-box-title">使用纪律</div>
+              <div class="tut-box-body">
+                告警不是下单指令，只是“该看一眼了”的信号。P0 级别才允许动用备用金；P1 级别只调整定投倾斜方向；P2 级别仅作观察。任何单条规则触发都必须交叉验证至少两个其他模块（如 VIX 触发时必须看高收益债利差）。
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTutChap1() {      const ind = D.indicators;
       const el = document.getElementById('tutChap1');
       if (!el) return;
       el.innerHTML = `
@@ -2230,6 +2394,7 @@
     renderThermometer();
     renderNav();
     renderCards();
+    renderAlertBanner();
 
 
 

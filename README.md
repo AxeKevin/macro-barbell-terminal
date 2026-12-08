@@ -119,3 +119,10 @@ bash run_local.sh
    * Name 填：`FRED_API_KEY`
    * Secret 填：你的 32 位 Key
    脚本检测到该环境变量后会自动优先走官方 JSON API。
+
+## 六、可选：用 Server酱 Turbo 接收个人微信通知
+
+1. 微信扫码登录 [Server酱 Turbo](https://sct.ftqq.com/)，在「消息通道」只选个人微信接收通道，按页面引导完成绑定，并复制以 `SCT` 开头的 SendKey。Server酱³ 的 `sctp` 密钥不适用。
+2. 在 [仓库的 Actions secrets](https://github.com/AxeKevin/macro-barbell-terminal/settings/secrets/actions) 新建 `SERVERCHAN_SENDKEY`，值为 SendKey。不要把它写进代码、命令或聊天记录。
+3. 定时运行部署成功后发送一条更新提示（排程为北京时间 18:35，GitHub 可能延迟触发）。普通 `push` 和 `Run workflow` 不发送，未配置密钥时跳过。免费微信服务号卡片可能只显示标题。
+4. 先用 Server酱控制台测试微信通道，再查首次定时运行的 `Send WeChat Summary via ServerChan Turbo` 步骤。API 受理不等于微信已送达，以微信实收为准。如果发送失败，站点部署结果不回滚；不要为补发盲目重跑定时任务。

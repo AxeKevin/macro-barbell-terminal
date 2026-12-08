@@ -1047,6 +1047,143 @@ def evaluate_auto_verdict(ind_id, cur_val, prev_val, pct, z):
     return "NORMAL", f"近5年常态区间（{pct}%分位，环比{trend} {delta:+}）：未触发极值阈值。"
 
 
+def _rolling_pct(series, window=60):
+    """逐月滚动分位（0~100），与温度计口径保持一致"""
+    out = []
+    for i in range(len(series)):
+        sub = series[max(0, i - window + 1):i + 1]
+        cur = sub[-1]
+        less = sum(1 for x in sub if x < cur)
+        eq = sum(1 for x in sub if x == cur)
+        out.append(round(((less + 0.5 * eq) / len(sub)) * 100.0, 1))
+    return out
+
+
+ALERT_RULES = [
+    {"id": "VIX_PANIC", "metric": "US_VIX_INDEX", "level": "P0", "mode": "gte", "threshold": 30.0,
+     "title": "标普500 恐慌抄底扳机",
+     "condition": "CBOE VIX ≥ 30",
+     "action": "分批动用备用金低吸标普500 ETF；但必须先核验高收益债利差未同步走阔。"},
+    {"id": "MARGIN_ICE", "metric": "CN_MARGIN_RATIO", "level": "P0", "mode": "lte", "threshold": 6.5,
+     "title": "A股杠杆出清冰点",
+     "condition": "融资买入占全A成交额 ≤ 6.5%",
+     "action": "散户杠杆客已绝望离场，果断加仓科技端，可动用部分备用金。"},
+    {"id": "MARGIN_HOT", "metric": "CN_MARGIN_RATIO", "level": "P0", "mode": "gte", "threshold": 10.5,
+     "title": "A股杠杆情绪过热",
+     "condition": "融资买入占全A成交额 ≥ 10.5%",
+     "action": "对盈利丰厚的科技仓位分批止盈，切回红利低波。"},
+    {"id": "ERP_CHEAP", "metric": "CN_CSI300_ERP", "level": "P0", "mode": "pct_gte", "threshold": 85.0,
+     "title": "沪深300 股债性价比极值",
+     "condition": "沪深300 ERP 处近5年 ≥ 85% 分位",
+     "action": "权益极度低估，定投翻倍并动用备用金。"},
+    {"id": "SPX_PREMIUM", "metric": "US_SPX_ETF_PREM", "level": "P1", "mode": "gte", "threshold": 3.0,
+     "title": "场内标普ETF 高溢价",
+     "condition": "场内溢价率 ≥ 3.0%",
+     "action": "暂停场内追高，改走场外申购或暂缓。"},
+    {"id": "DIV_SPREAD_THIN", "metric": "CN_DIV_SPREAD", "level": "P1", "mode": "lte", "threshold": 2.2,
+     "title": "红利股息安全垫变薄",
+     "condition": "红利低波股息利差 ≤ 2.2%",
+     "action": "红利性价比转弱，新增定投向科技端倾斜。"},
+    {"id": "M1M2_TURN", "metric": "CN_M1_M2_DIFF", "level": "P1", "mode": "cross_up_zero", "threshold": 0.0,
+     "title": "M1-M2 剪刀差上穿零轴",
+     "condition": "M1-M2 剪刀差由负转正",
+     "action": "企业活钱出笼，科技与顺周期弹性开启，加大进攻端权重。"},
+    {"id": "YC_UNINVERT", "metric": "US_10Y2Y_SPREAD", "level": "P1", "mode": "cross_up_zero", "threshold": 0.0,
+     "title": "美债 10Y-2Y 解除倒挂",
+     "condition": "10Y-2Y 利差由负转正（衰退警报真正级）",
+     "action": "历史上衰退与暴跌多发生于解除倒挂后的走阔期，收紧科技仓位、提高现金。"},
+    {"id": "HY_STRESS", "metric": "US_HY_SPREAD", "level": "P1", "mode": "gte", "threshold": 5.0,
+     "title": "美国信用市场真出血",
+     "condition": "高收益债利差 ≥ 5.0%",
+     "action": "抄底必须分批慢接，说明实体违约风险上升，不是单纯情绪杀。"},
+    {"id": "BUFFETT_CASH", "metric": "US_GURU_13F_CASH", "level": "P1", "mode": "gte", "threshold": 28.0,
+     "title": "巴菲特现金率极值区",
+     "condition": "伯克希尔现金及短债占总资产 ≥ 28%",
+     "action": "大师防御姿态拉满，美股安全边际薄，标普500 只定投不追高。"},
+    {"id": "SSF_ACCUMULATE", "metric": "CN_SSF_HOLDING", "level": "P1", "mode": "gte", "threshold": 60.0,
+     "title": "社保基金逆向增配",
+     "condition": "全国社保增仓家数占比 ≥ 60%",
+     "action": "国家队处于战略底部区域，可跟随长钱节奏逐步建仓。"},
+    {"id": "COPPER_GOLD_WEAK", "metric": "ASSET_COPPER_GOLD", "level": "P2", "mode": "pct_lte", "threshold": 25.0,
+     "title": "铜金比低位（弱现实）",
+     "condition": "铜金比处近5年 ≤ 25% 分位",
+     "action": "全球交易弱现实与避险，哑铃左侧红利底仓占优。"},
+]
+
+
+def build_alert_center(dates, raw, indicators_out):
+    """
+    站内告警中心：对 252 个月历史逐月回溯评估每条规则的触发情况，
+    只记录“边界触发”（从静默转为触发的那一个月），避免连续月份重复刷屏。
+    """
+    pct_cache = {}
+    rules_out = []
+
+    def series_of(metric):
+        return raw.get(metric) or (indicators_out.get(metric) or {}).get("series") or []
+
+    for rule in ALERT_RULES:
+        series = series_of(rule["metric"])
+        if not series:
+            continue
+        mode = rule["mode"]
+        thr = rule["threshold"]
+        pct_series = None
+        if mode.startswith("pct"):
+            if rule["metric"] not in pct_cache:
+                pct_cache[rule["metric"]] = _rolling_pct(series)
+            pct_series = pct_cache[rule["metric"]]
+
+        hits = []
+        prev_hit = False
+        active_now = False
+        for i, val in enumerate(series):
+            if mode == "gte":
+                hit = val >= thr
+            elif mode == "lte":
+                hit = val <= thr
+            elif mode == "pct_gte":
+                hit = pct_series[i] >= thr
+            elif mode == "pct_lte":
+                hit = pct_series[i] <= thr
+            elif mode == "cross_up_zero":
+                hit = i > 0 and series[i - 1] < thr <= val
+            else:
+                hit = False
+            if mode == "cross_up_zero":
+                active_now = False
+            else:
+                active_now = bool(hit)
+            if hit and not prev_hit:
+                hits.append({"date": dates[i], "value": round(val, 2),
+                             "pct": pct_series[i] if pct_series else None})
+            prev_hit = hit
+
+        cur = round(series[-1], 2)
+        cur_pct = pct_series[-1] if pct_series else None
+        rules_out.append({
+            **rule,
+            "current": cur,
+            "currentPct": cur_pct,
+            "unit": (indicators_out.get(rule["metric"]) or {}).get("unit", ""),
+            "triggered": active_now,
+            "lastTriggerDate": hits[-1]["date"] if hits else None,
+            "triggerCount": len(hits),
+            "recentTriggerDates": [h["date"] for h in hits[-6:]],
+        })
+
+    active = [r for r in rules_out if r["triggered"]]
+    rules_out.sort(key=lambda r: (not r["triggered"], r["level"], r["id"]))
+    return {
+        "evaluatedPeriod": dates[-1],
+        "evaluationCadence": "每日 18:35（北京时间 A 股收盘后）自动评估一次",
+        "activeCount": len(active),
+        "totalRules": len(rules_out),
+        "activeTitles": [r["title"] for r in active],
+        "rules": rules_out,
+    }
+
+
 def main():
     with open(os.path.join(CONFIG_DIR, "indicators_dict.json"), "r", encoding="utf-8") as f:
         ind_dict = json.load(f)
@@ -1116,6 +1253,7 @@ def main():
             "totalEvents": len(evt_dict["events"])
         },
         "quantThermometer": quant_thermometer,
+        "alertCenter": build_alert_center(dates, raw_series, indicators_out),
         "weeklyActionCompass": {
             "overallRegime": quant_thermometer["regimeLabel"],
             "aShareBarbellWeight": quant_thermometer["recommendedWeight"],
