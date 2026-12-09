@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "中美宏观与跨资产监控终端",
-    "updatedAt": "2026-12-09 06:03:44",
+    "updatedAt": "2026-12-09 16:05:07",
     "updatedAtTz": "Asia/Shanghai",
-    "pulledAtUtc": "2026-12-08 22:03:44",
+    "pulledAtUtc": "2026-12-09 08:05:07",
     "latestPeriod": "2026-12",
     "historyStart": "2006-01",
     "totalMonths": 252,
@@ -15,9 +15,9 @@
       "_AUX_CN_M1": 226,
       "_AUX_CN_M2": 226,
       "CN_M1_M2_DIFF": 226,
-      "_AUX_CN_CPI": 226,
-      "_AUX_CN_PPI": 250,
-      "CN_CPI_PPI_DIFF": 226,
+      "_AUX_CN_CPI": 227,
+      "_AUX_CN_PPI": 251,
+      "CN_CPI_PPI_DIFF": 227,
       "CN_LPR_DR007": 177,
       "_AUX_CSI300": 202
     },
@@ -25,6 +25,8 @@
     "liveOfficialHits": {
       "CN_10Y": 1.546,
       "CN_2Y": 1.163,
+      "US_10Y": 5.01,
+      "US_2Y": 4.83,
       "TREASURY_DATE": "2026-12-08",
       "HIST_TREASURY_MONTHS": 252,
       "CN_PMI": 49.4,
@@ -33,9 +35,9 @@
       "CN_M1_YOY": 4.4,
       "CN_M1_M2_DIFF": -2.7,
       "HIST_M1M2_MONTHS": 226,
-      "HIST_PPI_MONTHS": 250,
+      "HIST_PPI_MONTHS": 251,
       "CN_5Y_LPR": 3.5,
-      "CSI300_CLOSE": 3994.11,
+      "CSI300_CLOSE": 4013.84,
       "HIST_RZRQ_MONTHS": 202,
       "CN_SSF_INC_RATIO": 46.7,
       "CN_SSF_REPORT_DATE": "2026-09-30",
@@ -1421,7 +1423,7 @@
         "title": "美债 10Y-2Y 解除倒挂",
         "condition": "10Y-2Y 利差由负转正（衰退警报真正级）",
         "action": "历史上衰退与暴跌多发生于解除倒挂后的走阔期，收紧科技仓位、提高现金。",
-        "current": 0.22,
+        "current": 0.18,
         "currentPct": null,
         "unit": "%",
         "triggered": false,
@@ -4287,16 +4289,16 @@
         "highPercentile": 90,
         "p0Alert": "倒挂状态切换（跨越0轴）"
       },
-      "current": 0.22,
+      "current": 0.18,
       "previous": 0.19,
-      "momDelta": 0.03,
-      "yoyDelta": -0.49,
-      "percentile5Y": 55.8,
-      "zScore5Y": 0.42,
+      "momDelta": -0.01,
+      "yoyDelta": -0.53,
+      "percentile5Y": 52.5,
+      "zScore5Y": 0.34,
       "mean5Y": 0.02,
       "std5Y": 0.49,
       "statusCode": "NORMAL",
-      "autoVerdict": "近5年常态区间（55.8%分位，环比上行 +0.03）：未触发极值阈值。",
+      "autoVerdict": "近5年常态区间（52.5%分位，环比回落 -0.01）：未触发极值阈值。",
       "series": [
         -0.01,
         -0.14,
@@ -4549,7 +4551,7 @@
         0.41,
         0.38,
         0.19,
-        0.22
+        0.18
       ]
     },
     "US_TIPS_10Y": {
@@ -6262,15 +6264,15 @@
         "p0Alert": null
       },
       "current": -1.1,
-      "previous": -1.01,
-      "momDelta": -0.09,
+      "previous": -4.7,
+      "momDelta": 3.6,
       "yoyDelta": -3.8,
-      "percentile5Y": 24.2,
-      "zScore5Y": -0.61,
-      "mean5Y": 0.88,
-      "std5Y": 3.25,
+      "percentile5Y": 25.8,
+      "zScore5Y": -0.58,
+      "mean5Y": 0.82,
+      "std5Y": 3.32,
       "statusCode": "NORMAL",
-      "autoVerdict": "近5年常态区间（24.2%分位，环比回落 -0.09）：未触发极值阈值。",
+      "autoVerdict": "近5年常态区间（25.8%分位，环比上行 +3.6）：未触发极值阈值。",
       "series": [
         -1.07,
         -0.83,
@@ -6522,7 +6524,7 @@
         -3.0,
         -4.1,
         -5.0,
-        -1.01,
+        -4.7,
         -1.1
       ]
     },
@@ -12138,7 +12140,7 @@
       4.88,
       4.56,
       4.74,
-      4.79
+      4.83
     ],
     "_AUX_CN_M1": [
       15.42,
@@ -13407,7 +13409,7 @@
       0.8,
       0.9,
       0.7,
-      0.7,
+      0.6,
       0.7
     ],
     "_AUX_CN_PPI": [
@@ -13661,7 +13663,7 @@
       3.8,
       5.0,
       5.7,
-      1.71,
+      5.3,
       1.8
     ],
     "_AUX_SPX": [
@@ -14170,7 +14172,7 @@
       4357.62,
       3985.5,
       4114.32,
-      3994.11
+      4013.84
     ],
     "_AUX_CSI300_PE": [
       15.0,
