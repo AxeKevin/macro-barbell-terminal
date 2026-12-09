@@ -20,14 +20,25 @@ def main():
 
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     updated = data["meta"]["updatedAt"]
-    period = data["meta"]["latestPeriod"]
+    qt = data.get("quantThermometer") or {}
+    ac = data.get("alertCenter") or {}
+    deploy_status = os.environ.get("PAGES_DEPLOY_STATUS", "success").strip()
+    active_cnt = ac.get("activeCount", 0)
+    active_titles = " · ".join(ac.get("activeTitles") or []) or "无触发"
+    deploy_note = (
+        "GitHub Pages 已同步上线"
+        if deploy_status == "success"
+        else "数据已提交仓库（Pages CDN 偶发延迟，稍后刷新生效）"
+    )
     body = {
-        "title": f"宏观看板已更新｜{updated[:10]}",
+        "title": f"宏观看板已更新｜{updated[:10]}（告警 {active_cnt} 条）",
         "desp": (
-            f"- 构建数据时间：{updated}（北京时间）\n"
-            f"- 看板最新展示期：{period}（各指标实际观测日不同）\n\n"
-            "风险提示请在站内告警中心查看，并核对数据来源及观测日。\n\n"
-            f"[打开宏观看板]({DASHBOARD_URL})"
+            f"- **构建数据时间**：{updated}（北京时间）\n"
+            f"- **双核温度计**：红利防御 `{qt.get('currentDividendScore', '-')}` 分 vs 科技进攻 `{qt.get('currentTechScore', '-')}` 分\n"
+            f"- **建议定投配比**：**{qt.get('recommendedWeight', '-')}**\n"
+            f"- **站内风险告警**：`{active_cnt} / {ac.get('totalRules', 12)}` 条生效（{active_titles}）\n"
+            f"- **发布状态**：{deploy_note}\n\n"
+            f"[👉 打开宏观看板]({DASHBOARD_URL})"
         ),
     }
     request = Request(

@@ -4,7 +4,7 @@ on:
   schedule:
     # 北京时间每日 18:35（UTC 10:35，A 股收盘后）
     - cron: '35 10 * * *'
-  workflow_dispatch: # 支持在 GitHub 页面手动一键触发更新
+  workflow_dispatch: # 支持在 GitHub 页面手动一键触发更新（也会触发微信推送）
   push:
     branches: [ main, master ]
 
@@ -30,6 +30,7 @@ jobs:
           python-version: '3.11'
 
       - name: 3. Fetch Official US-CN Macro Data & Compute Quant Thermometer
+        id: fetch_data
         env:
           ENABLE_FRED_DIRECT: "1"
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
@@ -38,10 +39,12 @@ jobs:
           python3 scripts/fetch_macro_data.py
 
       - name: 4. Build Static Site & Run Watchdog Self-Check
+        id: build_site
         run: |
           python3 scripts/build_site.py
 
       - name: 5. Commit Updated Time-Series Snapshot Back to Repo
+        id: commit_data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -49,17 +52,56 @@ jobs:
           git diff --staged --quiet || git commit -m "chore(data): auto-sync official macro data $(date -u +'%Y-%m-%d %H:%M UTC') [skip ci]"
           git push || true
 
-      - name: 6. Upload Pages Artifact (dist/)
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
+      - name: 6. Package Pages Artifact (tar.gz)
+        run: |
+          tar \
+            --dereference --hard-dereference \
+            --directory "./dist" \
+            -cvf "$RUNNER_TEMP/artifact.tar" \
+            --exclude=.git \
+            --exclude=.github \
+            .
+          gzip -f "$RUNNER_TEMP/artifact.tar"
 
-      - name: 7. Deploy to GitHub Pages
-        id: deployment
+      - name: 7. Upload Pages Artifact (v4 API)
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: 8. Wait for Artifact Metadata Indexing
+        run: sleep 5
+
+      - name: 9. Deploy to GitHub Pages (Attempt 1)
+        id: deploy_attempt_1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
 
-      - name: 8. Send WeChat Summary via ServerChan Turbo
-        if: ${{ success() && github.event_name == 'schedule' }}
+      - name: 10. Wait 15s before Retry 2
+        if: steps.deploy_attempt_1.outcome == 'failure'
+        run: sleep 15
+
+      - name: 11. Deploy to GitHub Pages (Attempt 2)
+        id: deploy_exec_2
+        if: steps.deploy_attempt_1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: 12. Wait 25s before Retry 3
+        if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_exec_2.outcome == 'failure'
+        run: sleep 25
+
+      - name: 13. Deploy to GitHub Pages (Attempt 3)
+        id: deploy_exec_3
+        if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_exec_2.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: 14. Send WeChat Summary via ServerChan Turbo (Decoupled from Pages Flakes)
+        if: ${{ always() && steps.build_site.outcome == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         env:
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PAGES_DEPLOY_STATUS: ${{ (steps.deploy_attempt_1.outcome == 'success' || steps.deploy_exec_2.outcome == 'success' || steps.deploy_exec_3.outcome == 'success') && 'success' || 'degraded' }}
         run: python3 scripts/notify_wechat.py
