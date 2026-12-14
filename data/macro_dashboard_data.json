@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "中美宏观与跨资产监控终端",
-    "updatedAt": "2026-12-13 10:15:35",
+    "updatedAt": "2026-12-14 10:10:43",
     "updatedAtTz": "Asia/Shanghai",
-    "pulledAtUtc": "2026-12-13 02:15:35",
+    "pulledAtUtc": "2026-12-14 02:10:43",
     "latestPeriod": "2026-12",
     "historyStart": "2006-01",
     "totalMonths": 252,
@@ -37,7 +37,7 @@
       "HIST_M1M2_MONTHS": 226,
       "HIST_PPI_MONTHS": 251,
       "CN_5Y_LPR": 3.5,
-      "CSI300_CLOSE": 4016.95,
+      "CSI300_CLOSE": 3989.75,
       "HIST_RZRQ_MONTHS": 202,
       "CN_SSF_INC_RATIO": 46.7,
       "CN_SSF_REPORT_DATE": "2026-09-30",
@@ -14172,7 +14172,7 @@
       4357.62,
       3985.5,
       4114.32,
-      4016.95
+      3989.75
     ],
     "_AUX_CSI300_PE": [
       15.0,
