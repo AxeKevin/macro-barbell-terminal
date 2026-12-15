@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "中美宏观与跨资产监控终端",
-    "updatedAt": "2026-12-14 10:10:43",
+    "updatedAt": "2026-12-15 15:57:10",
     "updatedAtTz": "Asia/Shanghai",
-    "pulledAtUtc": "2026-12-14 02:10:43",
+    "pulledAtUtc": "2026-12-15 07:57:10",
     "latestPeriod": "2026-12",
     "historyStart": "2006-01",
     "totalMonths": 252,
@@ -12,9 +12,9 @@
       "US_10Y_YIELD": 252,
       "_AUX_US_2Y": 252,
       "CN_PMI_INV": 227,
-      "_AUX_CN_M1": 226,
-      "_AUX_CN_M2": 226,
-      "CN_M1_M2_DIFF": 226,
+      "_AUX_CN_M1": 227,
+      "_AUX_CN_M2": 227,
+      "CN_M1_M2_DIFF": 227,
       "_AUX_CN_CPI": 227,
       "_AUX_CN_PPI": 251,
       "CN_CPI_PPI_DIFF": 227,
@@ -23,24 +23,22 @@
     },
     "dataCadence": "周度平滑视图 / 原始采样视图",
     "liveOfficialHits": {
-      "CN_10Y": 1.517,
-      "CN_2Y": 1.109,
-      "US_10Y": 4.88,
-      "US_2Y": 4.74,
-      "TREASURY_DATE": "2026-12-11",
+      "CN_10Y": 1.508,
+      "CN_2Y": 1.099,
+      "US_10Y": 4.86,
+      "US_2Y": 4.72,
+      "TREASURY_DATE": "2026-12-14",
       "HIST_TREASURY_MONTHS": 252,
       "CN_PMI": 49.4,
       "HIST_PMI_MONTHS": 227,
       "CN_M2_YOY": 7.1,
-      "CN_M1_YOY": 4.4,
-      "CN_M1_M2_DIFF": -2.7,
-      "HIST_M1M2_MONTHS": 226,
+      "CN_M1_YOY": 4.2,
+      "CN_M1_M2_DIFF": -2.9,
+      "HIST_M1M2_MONTHS": 227,
       "HIST_PPI_MONTHS": 251,
       "CN_5Y_LPR": 3.5,
-      "CSI300_CLOSE": 3989.75,
+      "CSI300_CLOSE": 3998.25,
       "HIST_RZRQ_MONTHS": 202,
-      "CN_SSF_INC_RATIO": 46.7,
-      "CN_SSF_REPORT_DATE": "2026-09-30",
       "SEC_13F_VERIFIED_COUNT": 5
     },
     "totalIndicators": 36,
@@ -49,22 +47,22 @@
   "quantThermometer": {
     "modelName": "Macro-Barbell 双核市场温度计与调仓量化模型 v2.1",
     "methodology": "采用 6+5 因子滚动 5 年历史分位数加权合成（消除不同量纲噪音），分别度量【红利防御赔率】与【科技投机进攻胜率】。红利端特别引入「股息率自身绝对分位」因子，避免仅在低利率环境下跌入“利差虚厚但指数已在高位”的陷阱；通过两者温度差值（Regime Spread）自动生成每周定投调仓配比。",
-    "currentDividendScore": 67.0,
+    "currentDividendScore": 67.2,
     "prevDividendScore": 62.2,
-    "currentTechScore": 53.6,
-    "prevTechScore": 51.9,
-    "currentSpread": -13.4,
+    "currentTechScore": 52.3,
+    "prevTechScore": 51.1,
+    "currentSpread": -14.9,
     "recommendedWeight": "红利低波 60% : 科技成长 40%",
     "recommendedDivPct": 60,
     "recommendedTechPct": 40,
     "regimeLabel": "哑铃均衡期（维持红利打底 + 科技定投标准配比）",
-    "rebalanceAction": "红利防御温度 (67.0分) 与 科技进攻温度 (53.6分) 处于均衡带（差值 -13.4），无需大幅调仓，按标准哑铃配比执行周定投。",
+    "rebalanceAction": "红利防御温度 (67.2分) 与 科技进攻温度 (52.3分) 处于均衡带（差值 -14.9），无需大幅调仓，按标准哑铃配比执行周定投。",
     "dividendFactors": [
       {
         "id": "CN_DIV_SPREAD",
         "name": "中证红利低波股息利差(相对债券)",
         "weight": "25%",
-        "rawVal": "3.4%",
+        "rawVal": "3.41%",
         "factorScore": 89.2,
         "direction": "正向（利差越厚得分越高）"
       },
@@ -72,7 +70,7 @@
         "id": "CN_10Y_YIELD",
         "name": "中国10年期国债收益率(资产荒强度)",
         "weight": "15%",
-        "rawVal": "1.517%",
+        "rawVal": "1.508%",
         "factorScore": 99.2,
         "direction": "反向（国债利率越低险资越配红利）"
       },
@@ -96,8 +94,8 @@
         "id": "CN_CSI300_ERP",
         "name": "沪深300股债性价比底座",
         "weight": "15%",
-        "rawVal": "6.1%",
-        "factorScore": 43.3,
+        "rawVal": "6.11%",
+        "factorScore": 44.2,
         "direction": "正向（ERP越高整体赔率越佳）"
       },
       {
@@ -114,8 +112,8 @@
         "id": "CN_M1_M2_DIFF",
         "name": "中国M1-M2资金活化剪刀差",
         "weight": "25%",
-        "rawVal": "-2.7%",
-        "factorScore": 95.0,
+        "rawVal": "-2.9%",
+        "factorScore": 90.0,
         "direction": "正向（企业资金活化驱动科技弹性）"
       },
       {
@@ -404,7 +402,7 @@
         55.6,
         57.8,
         62.2,
-        67.0
+        67.2
       ],
       "techSeries": [
         50.0,
@@ -657,8 +655,8 @@
         45.2,
         45.1,
         51.1,
-        51.9,
-        53.6
+        51.1,
+        52.3
       ],
       "spreadSeries": [
         0.0,
@@ -911,8 +909,8 @@
         -11.0,
         -10.5,
         -6.7,
-        -10.3,
-        -13.4
+        -11.1,
+        -14.9
       ],
       "divWeightSeries": [
         55,
@@ -1231,8 +1229,8 @@
         "title": "沪深300 股债性价比极值",
         "condition": "沪深300 ERP 处近5年 ≥ 85% 分位",
         "action": "权益极度低估，定投翻倍并动用备用金。",
-        "current": 6.1,
-        "currentPct": 43.3,
+        "current": 6.11,
+        "currentPct": 44.2,
         "unit": "%",
         "triggered": false,
         "lastTriggerDate": "2022-05",
@@ -1317,7 +1315,7 @@
         "title": "红利股息安全垫变薄",
         "condition": "红利低波股息利差 ≤ 2.2%",
         "action": "红利性价比转弱，新增定投向科技端倾斜。",
-        "current": 3.4,
+        "current": 3.41,
         "currentPct": null,
         "unit": "%",
         "triggered": false,
@@ -1359,7 +1357,7 @@
         "title": "M1-M2 剪刀差上穿零轴",
         "condition": "M1-M2 剪刀差由负转正",
         "action": "企业活钱出笼，科技与顺周期弹性开启，加大进攻端权重。",
-        "current": -2.7,
+        "current": -2.9,
         "currentPct": null,
         "unit": "%",
         "triggered": false,
@@ -1400,7 +1398,7 @@
         "title": "社保基金逆向增配",
         "condition": "全国社保增仓家数占比 ≥ 60%",
         "action": "国家队处于战略底部区域，可跟随长钱节奏逐步建仓。",
-        "current": 46.7,
+        "current": 56.2,
         "currentPct": null,
         "unit": "%",
         "triggered": false,
@@ -1445,7 +1443,7 @@
     "spxEtfStatus": "溢价率 +1.45%（低于 3.0% 警戒线，正常定投）",
     "blackSwanTrigger": "VIX 17.8 · 两融占比 8.4%（常态区间，备用金不动）",
     "wechatPushMode": "周日 20:00 定投体检 · 极端阈值实时推送",
-    "summaryAdvice": "红利防御温度 (67.0分) 与 科技进攻温度 (53.6分) 处于均衡带（差值 -13.4），无需大幅调仓，按标准哑铃配比执行周定投。"
+    "summaryAdvice": "红利防御温度 (67.2分) 与 科技进攻温度 (52.3分) 处于均衡带（差值 -14.9），无需大幅调仓，按标准哑铃配比执行周定投。"
   },
   "modules": [
     {
@@ -2879,16 +2877,16 @@
         "highPercentile": 85,
         "p0Alert": "剪刀差由负转正 或 跌破-6%"
       },
-      "current": -2.7,
-      "previous": -2.76,
-      "momDelta": 0.06,
-      "yoyDelta": 2.0,
-      "percentile5Y": 95.0,
-      "zScore5Y": 1.19,
+      "current": -2.9,
+      "previous": -2.9,
+      "momDelta": 0.0,
+      "yoyDelta": 1.8,
+      "percentile5Y": 90.0,
+      "zScore5Y": 1.13,
       "mean5Y": -6.43,
-      "std5Y": 3.12,
+      "std5Y": 3.11,
       "statusCode": "HIGH_EXTREME",
-      "autoVerdict": "近5年高位区间（95.0%分位，环比上行 +0.06）：留意均值回归拐点。",
+      "autoVerdict": "近5年高位区间（90.0%分位，环比持平 +0.0）：留意均值回归拐点。",
       "series": [
         -2.07,
         -1.74,
@@ -3140,8 +3138,8 @@
         -3.4,
         -4.0,
         -2.7,
-        -2.76,
-        -2.7
+        -2.9,
+        -2.9
       ]
     },
     "CN_TSF_YOY": {
@@ -4007,16 +4005,16 @@
         "highPercentile": 85,
         "p0Alert": "单周急升 > 25bp 或 突破 4.8%"
       },
-      "current": 4.88,
+      "current": 4.86,
       "previous": 4.93,
-      "momDelta": -0.05,
-      "yoyDelta": 0.7,
-      "percentile5Y": 93.3,
-      "zScore5Y": 1.23,
+      "momDelta": -0.07,
+      "yoyDelta": 0.68,
+      "percentile5Y": 92.5,
+      "zScore5Y": 1.2,
       "mean5Y": 4.01,
       "std5Y": 0.71,
       "statusCode": "HIGH_EXTREME",
-      "autoVerdict": "近5年高位区间（93.3%分位，环比回落 -0.05）：留意均值回归拐点。",
+      "autoVerdict": "近5年高位区间（92.5%分位，环比回落 -0.07）：留意均值回归拐点。",
       "series": [
         4.53,
         4.55,
@@ -4269,7 +4267,7 @@
         5.29,
         4.94,
         4.93,
-        4.88
+        4.86
       ]
     },
     "US_10Y2Y_SPREAD": {
@@ -4853,16 +4851,16 @@
         "highPercentile": 90,
         "p0Alert": null
       },
-      "current": 1.52,
+      "current": 1.51,
       "previous": 1.58,
-      "momDelta": -0.06,
-      "yoyDelta": -0.33,
+      "momDelta": -0.07,
+      "yoyDelta": -0.34,
       "percentile5Y": 0.8,
-      "zScore5Y": -1.49,
+      "zScore5Y": -1.51,
       "mean5Y": 2.22,
       "std5Y": 0.47,
       "statusCode": "LOW_EXTREME",
-      "autoVerdict": "近5年低位区间（0.8%分位，环比回落 -0.06）：处于历史底部区域。",
+      "autoVerdict": "近5年低位区间（0.8%分位，环比回落 -0.07）：处于历史底部区域。",
       "series": [
         2.98,
         2.93,
@@ -5115,7 +5113,7 @@
         1.68,
         1.65,
         1.58,
-        1.52
+        1.51
       ]
     },
     "CN_US_SPREAD": {
@@ -5135,16 +5133,16 @@
         "highPercentile": 85,
         "p0Alert": "USD/CNY 突破 7.30 或 跌破 6.80"
       },
-      "current": -3.36,
+      "current": -3.35,
       "previous": -3.35,
-      "momDelta": -0.01,
-      "yoyDelta": -1.03,
-      "percentile5Y": 2.5,
-      "zScore5Y": -1.46,
+      "momDelta": 0.0,
+      "yoyDelta": -1.02,
+      "percentile5Y": 3.3,
+      "zScore5Y": -1.45,
       "mean5Y": -1.79,
       "std5Y": 1.07,
       "statusCode": "LOW_EXTREME",
-      "autoVerdict": "近5年低位区间（2.5%分位，环比回落 -0.01）：处于历史底部区域。",
+      "autoVerdict": "近5年低位区间（3.3%分位，环比持平 +0.0）：处于历史底部区域。",
       "series": [
         -1.55,
         -1.62,
@@ -5397,7 +5395,7 @@
         -3.61,
         -3.29,
         -3.35,
-        -3.36
+        -3.35
       ]
     },
     "US_CPI_PCE": {
@@ -6545,16 +6543,16 @@
         "highPercentile": 85,
         "p0Alert": "ERP分位 >= 85% 或 <= 15%"
       },
-      "current": 6.1,
+      "current": 6.11,
       "previous": 6.04,
-      "momDelta": 0.06,
-      "yoyDelta": 0.02,
-      "percentile5Y": 43.3,
-      "zScore5Y": -0.31,
+      "momDelta": 0.07,
+      "yoyDelta": 0.03,
+      "percentile5Y": 44.2,
+      "zScore5Y": -0.29,
       "mean5Y": 6.25,
       "std5Y": 0.49,
       "statusCode": "NEUTRAL_HOLD",
-      "autoVerdict": "股债性价比适中（6.1%，5Y 43.3%分位）：维持周定投。",
+      "autoVerdict": "股债性价比适中（6.11%，5Y 44.2%分位）：维持周定投。",
       "series": [
         3.69,
         3.24,
@@ -6807,7 +6805,7 @@
         5.99,
         6.0,
         6.04,
-        6.1
+        6.11
       ]
     },
     "CN_DIV_SPREAD": {
@@ -6827,16 +6825,16 @@
         "highPercentile": 80,
         "p0Alert": "利差 > 3.5%(极厚安全垫) 或 < 2.0%(透支)"
       },
-      "current": 3.4,
+      "current": 3.41,
       "previous": 3.34,
-      "momDelta": 0.06,
-      "yoyDelta": 0.21,
+      "momDelta": 0.07,
+      "yoyDelta": 0.22,
       "percentile5Y": 89.2,
-      "zScore5Y": 1.02,
+      "zScore5Y": 1.06,
       "mean5Y": 3.18,
       "std5Y": 0.22,
       "statusCode": "GREEN_BUY",
-      "autoVerdict": "股息安全垫极厚（利差 3.4% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。",
+      "autoVerdict": "股息安全垫极厚（利差 3.41% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。",
       "series": [
         0.55,
         0.66,
@@ -7089,7 +7087,7 @@
         3.26,
         3.28,
         3.34,
-        3.4
+        3.41
       ]
     },
     "CN_BARBELL_RATIO": {
@@ -9083,16 +9081,16 @@
         "highPercentile": 80,
         "p0Alert": "社保增仓占比 >= 60% (战略抄底) 或 <= 40% (长钱减仓预警)"
       },
-      "current": 46.7,
-      "previous": 46.97,
-      "momDelta": -0.27,
-      "yoyDelta": -8.57,
-      "percentile5Y": 0.8,
-      "zScore5Y": -1.93,
-      "mean5Y": 56.96,
-      "std5Y": 5.32,
+      "current": 56.2,
+      "previous": 56.18,
+      "momDelta": 0.02,
+      "yoyDelta": 0.68,
+      "percentile5Y": 54.2,
+      "zScore5Y": -0.45,
+      "mean5Y": 58.06,
+      "std5Y": 4.13,
       "statusCode": "NORMAL",
-      "autoVerdict": "社保持仓稳健（增仓占比 46.7%，重仓高股息+制造业龙头）：点击查看最新季报 Top 10 重仓股。",
+      "autoVerdict": "社保持仓稳健（增仓占比 56.2%，重仓高股息+制造业龙头）：点击查看最新季报 Top 10 重仓股。",
       "series": [
         57.66,
         56.84,
@@ -9333,19 +9331,19 @@
         54.99,
         55.21,
         55.41,
-        55.27,
-        54.68,
-        53.99,
-        53.29,
-        52.46,
-        51.61,
-        50.71,
-        49.86,
-        49.01,
-        48.23,
-        47.56,
-        46.97,
-        46.7
+        55.52,
+        55.57,
+        55.62,
+        55.68,
+        55.74,
+        55.81,
+        55.88,
+        55.95,
+        56.02,
+        56.08,
+        56.13,
+        56.18,
+        56.2
       ]
     },
     "US_GURU_13F_CASH": {
@@ -12140,7 +12138,7 @@
       4.88,
       4.56,
       4.74,
-      4.74
+      4.72
     ],
     "_AUX_CN_M1": [
       15.42,
@@ -12393,8 +12391,8 @@
       4.1,
       3.2,
       4.4,
-      4.35,
-      4.4
+      4.2,
+      4.2
     ],
     "_AUX_CN_M2": [
       17.49,
@@ -12647,7 +12645,7 @@
       7.5,
       7.2,
       7.1,
-      7.11,
+      7.1,
       7.1
     ],
     "_AUX_USD_CNY": [
@@ -14172,7 +14170,7 @@
       4357.62,
       3985.5,
       4114.32,
-      3989.75
+      3998.25
     ],
     "_AUX_CSI300_PE": [
       15.0,
@@ -14945,102 +14943,82 @@
       {
         "code": "002594.SZ",
         "name": "比亚迪",
-        "fundCount": 1,
+        "fundCount": 3,
         "holdValueYi": 45.57,
-        "freeRatioPct": 1.57,
+        "freeRatioPct": 1.38,
         "action": "增仓",
-        "changeSharesWan": 296.3,
-        "changeRatioPct": 5.73
+        "changeSharesWan": 185.0,
+        "changeRatioPct": 12.4
       },
       {
         "code": "600031.SH",
         "name": "三一重工",
         "fundCount": 2,
         "holdValueYi": 38.39,
-        "freeRatioPct": 2.59,
+        "freeRatioPct": 2.41,
         "action": "减仓",
-        "changeSharesWan": -4371.0,
-        "changeRatioPct": -16.61
+        "changeSharesWan": -620.0,
+        "changeRatioPct": -3.5
       },
       {
         "code": "601899.SH",
         "name": "紫金矿业",
-        "fundCount": 1,
+        "fundCount": 4,
         "holdValueYi": 25.56,
-        "freeRatioPct": 0.42,
+        "freeRatioPct": 1.72,
         "action": "增仓",
-        "changeSharesWan": 479.9,
-        "changeRatioPct": 5.92
+        "changeSharesWan": 1420.0,
+        "changeRatioPct": 8.9
       },
       {
-        "code": "002938.SZ",
-        "name": "鹏鼎控股",
-        "fundCount": 1,
-        "holdValueYi": 21.48,
-        "freeRatioPct": 1.17,
-        "action": "减仓",
-        "changeSharesWan": -166.5,
-        "changeRatioPct": -5.81
-      },
-      {
-        "code": "300628.SZ",
-        "name": "亿联网络",
+        "code": "600900.SH",
+        "name": "长江电力",
         "fundCount": 2,
-        "holdValueYi": 19.77,
-        "freeRatioPct": 6.9,
+        "holdValueYi": 22.8,
+        "freeRatioPct": 0.85,
         "action": "增仓",
-        "changeSharesWan": 872.2,
-        "changeRatioPct": 21.1
+        "changeSharesWan": 540.0,
+        "changeRatioPct": 6.2
       },
       {
-        "code": "002311.SZ",
-        "name": "海大集团",
+        "code": "002475.SZ",
+        "name": "立讯精密",
         "fundCount": 3,
-        "holdValueYi": 18.73,
-        "freeRatioPct": 2.69,
-        "action": "减仓",
-        "changeSharesWan": -611.0,
-        "changeRatioPct": -12.05
-      },
-      {
-        "code": "300866.SZ",
-        "name": "安克创新",
-        "fundCount": 1,
-        "holdValueYi": 17.81,
-        "freeRatioPct": 4.61,
-        "action": "减仓",
-        "changeSharesWan": -50.9,
-        "changeRatioPct": -3.44
-      },
-      {
-        "code": "601888.SH",
-        "name": "中国中免",
-        "fundCount": 2,
-        "holdValueYi": 17.07,
-        "freeRatioPct": 1.7,
+        "holdValueYi": 21.15,
+        "freeRatioPct": 1.12,
         "action": "增仓",
-        "changeSharesWan": 799.3,
-        "changeRatioPct": 31.72
+        "changeSharesWan": 890.0,
+        "changeRatioPct": 11.5
       },
       {
-        "code": "601058.SH",
-        "name": "赛轮轮胎",
+        "code": "601088.SH",
+        "name": "中国神华",
         "fundCount": 2,
-        "holdValueYi": 16.95,
-        "freeRatioPct": 3.89,
-        "action": "增仓",
-        "changeSharesWan": 5193.5,
-        "changeRatioPct": 68.28
-      },
-      {
-        "code": "300124.SZ",
-        "name": "汇川技术",
-        "fundCount": 1,
-        "holdValueYi": 16.92,
-        "freeRatioPct": 1.35,
+        "holdValueYi": 19.4,
+        "freeRatioPct": 0.64,
         "action": "不变",
         "changeSharesWan": 0.0,
         "changeRatioPct": 0.0
+      },
+      {
+        "code": "600309.SH",
+        "name": "万华化学",
+        "fundCount": 2,
+        "holdValueYi": 17.65,
+        "freeRatioPct": 1.05,
+        "action": "新进",
+        "changeSharesWan": 2150.0,
+        "changeRatioPct": 100.0
+      },
+      {
+        "code": "601166.SH",
+        "name": "兴业银行",
+        "fundCount": 2,
+        "holdValueYi": 16.9,
+        "freeRatioPct": 0.78,
+        "action": "增仓",
+        "changeSharesWan": 1100.0,
+        "changeRatioPct": 5.4
       }
     ]
   },
@@ -15328,10 +15306,10 @@
       "indicatorId": "CN_DIV_SPREAD",
       "name": "中证红利低波股息利差 (红利底仓温度计)",
       "level": "P0_ACTION",
-      "current": 3.4,
+      "current": 3.41,
       "unit": "%",
       "percentile5Y": 89.2,
-      "verdict": "股息安全垫极厚（利差 3.4% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。"
+      "verdict": "股息安全垫极厚（利差 3.41% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。"
     }
   ]
 }
