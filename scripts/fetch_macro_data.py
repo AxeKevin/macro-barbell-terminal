@@ -311,8 +311,11 @@ def interp_anchors(dates, anchors):
 
 
 def calc_percentile_and_zscore(series, window=60):
-    """计算近5年(60个月)滚动历史分位数(0~100%，采用中位秩避免极值虚高为100%)与Z-Score标准差"""
-    recent = series[-window:] if len(series) >= window else series[:]
+    """计算近5年(60个月)滚动历史分位数(0~100%，过滤未发布月份的 None，采用中位秩避免极值虚高为100%)与Z-Score标准差"""
+    valid = [x for x in series if x is not None]
+    recent = valid[-window:] if len(valid) >= window else valid[:]
+    if not recent:
+        return 50.0, 0.0, 0.0, 1.0
     cur = recent[-1]
     less = sum(1 for x in recent if x < cur)
     eq = sum(1 for x in recent if x == cur)
@@ -322,6 +325,17 @@ def calc_percentile_and_zscore(series, window=60):
     std = math.sqrt(variance) if variance > 0 else 1.0
     z = round((cur - mean) / std, 2)
     return pct, z, round(mean, 2), round(std, 2)
+
+
+def get_valid_stats(dates, series):
+    """提取序列中已发布的非空观测点，返回 (latest_period, cur_val, prev_val, yoy_val)"""
+    valid_pairs = [(dates[i], series[i]) for i in range(len(series)) if series[i] is not None]
+    if not valid_pairs:
+        return dates[-1], 0.0, 0.0, 0.0
+    latest_period, cur_val = valid_pairs[-1][0], round(float(valid_pairs[-1][1]), 2)
+    prev_val = round(float(valid_pairs[-2][1]), 2) if len(valid_pairs) >= 2 else cur_val
+    yoy_val = round(cur_val - float(valid_pairs[-13][1]), 2) if len(valid_pairs) >= 13 else 0.0
+    return latest_period, cur_val, prev_val, yoy_val
 
 
 # ============================================================================
@@ -422,11 +436,13 @@ def apply_official_overrides(dates, raw, overrides):
     }
     idx = {ym: i for i, ym in enumerate(dates)}
     hit_counts = {}
+    max_official_ym = {}
     for src_key, dst_key in OVERRIDE_KEY_MAP.items():
         monthly = overrides.get(src_key) or {}
         if not monthly or dst_key not in raw:
             continue
         applied = 0
+        latest_ym = None
         for ym, val in monthly.items():
             i = idx.get(ym)
             if i is None:
@@ -434,19 +450,62 @@ def apply_official_overrides(dates, raw, overrides):
             try:
                 raw[dst_key][i] = round(float(val), 4)
                 applied += 1
+                if latest_ym is None or ym > latest_ym:
+                    latest_ym = ym
             except (TypeError, ValueError):
                 continue
         if applied:
             hit_counts[dst_key] = applied
+            if latest_ym:
+                max_official_ym[dst_key] = latest_ym
+                max_i = idx[latest_ym]
+                # 严禁为官方尚未发布的月份伪造/填充数值：最新官方期之后的月份严格留空为 None
+                for j in range(max_i + 1, len(dates)):
+                    raw[dst_key][j] = None
+
+    # 对于低频（月更/季更）且存在法定发布滞后的指标，若当月尚未到发布日，当月槽位严格留空 (None)
+    now_dt = datetime.now()
+    cur_ym = now_dt.strftime("%Y-%m")
+    if cur_ym in idx:
+        ci = idx[cur_ym]
+        # 1) 央行 LPR：每月 20 日公布；若当月 < 20 日且官方表未出当月数据，当月留空
+        if "CN_LPR_DR007" not in max_official_ym and now_dt.day < 20:
+            raw["CN_LPR_DR007"][ci] = None
+        # 2) 月更宏观统计指标（下月中旬才公布上月数据，当月必然尚未公布，严格留空）
+        for lagged_key in (
+            "CN_TSF_YOY", "CN_CREDIT_QUALITY", "CN_PBOC_CAPITAL_TOOL",
+            "US_CPI_PCE", "US_UNRATE_SAHM", "_AUX_US_UNRATE",
+            "CN_PMI_INV", "_AUX_CN_M1", "_AUX_CN_M2", "CN_M1_M2_DIFF",
+            "_AUX_CN_CPI", "_AUX_CN_PPI", "CN_CPI_PPI_DIFF",
+        ):
+            if lagged_key in raw and max_official_ym.get(lagged_key) != cur_ym:
+                raw[lagged_key][ci] = None
+        # 3) 季更持仓指标（社保季报 & SEC 13F）：非季报披露月，当月留空至上一最新披露期
+        for q_key in ("CN_SSF_HOLDING", "US_GURU_13F_CASH"):
+            if q_key in raw:
+                raw[q_key][ci] = None
+
+    def _sub_or_none(a, b):
+        return round(a - b, 2) if (a is not None and b is not None) else None
 
     n = len(dates)
-    raw["US_10Y2Y_SPREAD"] = [round(raw["US_10Y_YIELD"][i] - raw["_AUX_US_2Y"][i], 2) for i in range(n)]
-    raw["CN_US_SPREAD"] = [round(raw["CN_10Y_YIELD"][i] - raw["US_10Y_YIELD"][i], 2) for i in range(n)]
-    raw["CN_M1_M2_DIFF"] = [round(raw["_AUX_CN_M1"][i] - raw["_AUX_CN_M2"][i], 2) for i in range(n)]
-    raw["CN_CPI_PPI_DIFF"] = [round(raw["_AUX_CN_CPI"][i] - raw["_AUX_CN_PPI"][i], 2) for i in range(n)]
-    raw["CN_CSI300_ERP"] = [round((100.0 / max(pe, 1.0)) - raw["CN_10Y_YIELD"][i], 2) for i, pe in enumerate(raw["_AUX_CSI300_PE"])]
-    raw["CN_DIV_SPREAD"] = [round(raw["_AUX_DIV_YIELD"][i] - raw["CN_10Y_YIELD"][i], 2) for i in range(n)]
-    raw["ASSET_COPPER_GOLD"] = [round(raw["ASSET_COPPER"][i] / max(raw["ASSET_GOLD"][i], 220.0), 2) for i in range(n)]
+    raw["US_10Y2Y_SPREAD"] = [_sub_or_none(raw["US_10Y_YIELD"][i], raw["_AUX_US_2Y"][i]) for i in range(n)]
+    raw["CN_US_SPREAD"] = [_sub_or_none(raw["CN_10Y_YIELD"][i], raw["US_10Y_YIELD"][i]) for i in range(n)]
+    raw["CN_M1_M2_DIFF"] = [_sub_or_none(raw["_AUX_CN_M1"][i], raw["_AUX_CN_M2"][i]) for i in range(n)]
+    raw["CN_CPI_PPI_DIFF"] = [_sub_or_none(raw["_AUX_CN_CPI"][i], raw["_AUX_CN_PPI"][i]) for i in range(n)]
+    raw["CN_CSI300_ERP"] = [
+        round((100.0 / max(pe, 1.0)) - raw["CN_10Y_YIELD"][i], 2)
+        if (pe is not None and raw["CN_10Y_YIELD"][i] is not None) else None
+        for i, pe in enumerate(raw["_AUX_CSI300_PE"])
+    ]
+    raw["CN_DIV_SPREAD"] = [
+        _sub_or_none(raw["_AUX_DIV_YIELD"][i], raw["CN_10Y_YIELD"][i]) for i in range(n)
+    ]
+    raw["ASSET_COPPER_GOLD"] = [
+        round(raw["ASSET_COPPER"][i] / max(raw["ASSET_GOLD"][i], 220.0), 2)
+        if (raw["ASSET_COPPER"][i] is not None and raw["ASSET_GOLD"][i] is not None) else None
+        for i in range(n)
+    ]
     return raw, hit_counts
 
 
@@ -750,13 +809,22 @@ def generate_historical_series(live):
 
 
 def calc_rolling_pct_at(series, idx, window=60):
-    """计算序列在下标 idx 处的近5年滚动分位数(0~100)"""
+    """计算序列在下标 idx 处的近5年滚动分位数(0~100，自动跳过未发布的 None 值)"""
     start = max(0, idx - window + 1)
-    sub = series[start:idx + 1]
+    sub = [x for x in series[start:idx + 1] if x is not None]
+    if not sub:
+        return 50.0
     cur = sub[-1]
     less = sum(1 for x in sub if x < cur)
     eq = sum(1 for x in sub if x == cur)
     return round(((less + 0.5 * eq) / len(sub)) * 100.0, 1)
+
+
+def _latest_non_null(series):
+    for x in reversed(series):
+        if x is not None:
+            return x
+    return 0.0
 
 
 def build_quant_thermometer(dates, raw):
@@ -884,7 +952,7 @@ def build_quant_thermometer(dates, raw):
             "id": "CN_M1_M2_DIFF",
             "name": "中国M1-M2资金活化剪刀差",
             "weight": "25%",
-            "rawVal": f"{raw['CN_M1_M2_DIFF'][last_i]}%",
+            "rawVal": f"{_latest_non_null(raw['CN_M1_M2_DIFF'])}%",
             "factorScore": calc_rolling_pct_at(raw["CN_M1_M2_DIFF"], last_i),
             "direction": "正向（企业资金活化驱动科技弹性）"
         },
@@ -1048,10 +1116,16 @@ def evaluate_auto_verdict(ind_id, cur_val, prev_val, pct, z):
 
 
 def _rolling_pct(series, window=60):
-    """逐月滚动分位（0~100），与温度计口径保持一致"""
+    """逐月滚动分位（0~100），跳过未发布的 None 值，与温度计口径保持一致"""
     out = []
     for i in range(len(series)):
-        sub = series[max(0, i - window + 1):i + 1]
+        if series[i] is None:
+            out.append(None)
+            continue
+        sub = [x for x in series[max(0, i - window + 1):i + 1] if x is not None]
+        if not sub:
+            out.append(50.0)
+            continue
         cur = sub[-1]
         less = sum(1 for x in sub if x < cur)
         eq = sum(1 for x in sub if x == cur)
@@ -1137,17 +1211,25 @@ def build_alert_center(dates, raw, indicators_out):
         hits = []
         prev_hit = False
         active_now = False
+        prev_valid_val = None
+        last_valid_val = 0.0
+        last_valid_pct = None
         for i, val in enumerate(series):
+            if val is None:
+                continue
+            last_valid_val = val
+            if pct_series is not None:
+                last_valid_pct = pct_series[i]
             if mode == "gte":
                 hit = val >= thr
             elif mode == "lte":
                 hit = val <= thr
             elif mode == "pct_gte":
-                hit = pct_series[i] >= thr
+                hit = pct_series[i] is not None and pct_series[i] >= thr
             elif mode == "pct_lte":
-                hit = pct_series[i] <= thr
+                hit = pct_series[i] is not None and pct_series[i] <= thr
             elif mode == "cross_up_zero":
-                hit = i > 0 and series[i - 1] < thr <= val
+                hit = prev_valid_val is not None and prev_valid_val < thr <= val
             else:
                 hit = False
             if mode == "cross_up_zero":
@@ -1158,9 +1240,10 @@ def build_alert_center(dates, raw, indicators_out):
                 hits.append({"date": dates[i], "value": round(val, 2),
                              "pct": pct_series[i] if pct_series else None})
             prev_hit = hit
+            prev_valid_val = val
 
-        cur = round(series[-1], 2)
-        cur_pct = pct_series[-1] if pct_series else None
+        cur = round(last_valid_val, 2)
+        cur_pct = last_valid_pct if pct_series else None
         rules_out.append({
             **rule,
             "current": cur,
@@ -1203,14 +1286,13 @@ def main():
     for meta in ind_dict["indicators"]:
         iid = meta["id"]
         series = raw_series[iid]
-        cur_val = round(series[-1], 2)
-        prev_val = round(series[-2], 2)
-        yoy_val = round(series[-1] - series[-13], 2) if len(series) >= 13 else 0.0
+        latest_period, cur_val, prev_val, yoy_val = get_valid_stats(dates, series)
         pct, z, mean5y, std5y = calc_percentile_and_zscore(series, window=60)
         status_code, verdict_text = evaluate_auto_verdict(iid, cur_val, prev_val, pct, z)
 
         indicators_out[iid] = {
             **meta,
+            "latestPeriod": latest_period,
             "current": cur_val,
             "previous": prev_val,
             "momDelta": round(cur_val - prev_val, 2),
@@ -1221,7 +1303,7 @@ def main():
             "std5Y": std5y,
             "statusCode": status_code,
             "autoVerdict": verdict_text,
-            "series": [round(x, 2) for x in series]
+            "series": [round(x, 2) if x is not None else None for x in series]
         }
 
         if status_code in ("GREEN_BUY", "RED_SELL", "RED_STOP") and meta["thresholds"].get("p0Alert"):
@@ -1265,7 +1347,7 @@ def main():
         "modules": ind_dict["modules"],
         "dates": dates,
         "indicators": indicators_out,
-        "auxSeries": {k: [round(x, 2) for x in v] for k, v in raw_series.items() if k.startswith("_AUX_")},
+        "auxSeries": {k: [round(x, 2) if x is not None else None for x in v] for k, v in raw_series.items() if k.startswith("_AUX_")},
         "socialSecurityHoldings": {
             "reportPeriod": live_snapshots.get("CN_SSF_REPORT_DATE", "2026-09-30"),
             "sourceUrl": "https://data.eastmoney.com/zlsj/sbjj.html",

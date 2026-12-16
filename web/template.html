@@ -931,9 +931,18 @@
       GLOBAL: '全球跨资产'
     };
 
-    function smoothArr(arr) {
-      if (smoothMode === 'raw') return arr;
-      return arr.map((v, i) => i < 2 ? v : Number(((arr[i] + arr[i - 1] + arr[i - 2]) / 3).toFixed(2)));
+    const STEP_RATE_IDS = new Set(['CN_LPR_DR007', 'US_FED_RATE', '_AUX_CN_OMO7D']);
+
+    function smoothArr(arr, indId) {
+      if (!arr) return [];
+      if (smoothMode === 'raw' || (indId && STEP_RATE_IDS.has(indId))) return arr;
+      return arr.map((v, i) => {
+        if (v === null || v === undefined) return null;
+        if (i < 2) return v;
+        const v1 = arr[i - 1], v2 = arr[i - 2];
+        if (v1 === null || v1 === undefined || v2 === null || v2 === undefined) return v;
+        return Number(((v + v1 + v2) / 3).toFixed(2));
+      });
     }
 
     function pctColor(pct) {
@@ -1141,7 +1150,7 @@
             <div>
               <div class="ind-meta-row">
                 <span class="region-pill reg-${ind.region}">${REGION_TEXT[ind.region] || ind.region}</span>
-                <span>${ind.frequency}</span>
+                <span>${ind.latestPeriod || D.meta.latestPeriod} · ${ind.frequency}</span>
               </div>
               <h3 class="ind-title">${cleanShortTitle(ind.name)}</h3>
             </div>
@@ -1210,7 +1219,7 @@
 
         <div class="kpi-row">
           <div>
-            <div class="kpi-label">最新读数 (${D.meta.latestPeriod})</div>
+            <div class="kpi-label">最新读数 (${ind.latestPeriod || D.meta.latestPeriod})</div>
             <div class="kpi-num">${ind.current} <span style="font-size:12px; font-weight:500; color:var(--text-tertiary);">${ind.unit}</span></div>
           </div>
           <div>
@@ -1329,7 +1338,8 @@
       `;
 
       showDrawer();
-      setTimeout(() => initDualChart(cleanShortTitle(ind.name), ind.unit, smoothArr(ind.series), pair.rightName, smoothArr(pair.getRight()), matchedEvents, pair.zeroLine), 50);
+      const rightKey = indId === 'CN_LPR_DR007' ? '_AUX_CN_OMO7D' : null;
+      setTimeout(() => initDualChart(cleanShortTitle(ind.name), ind.unit, smoothArr(ind.series, indId), pair.rightName, smoothArr(pair.getRight(), rightKey), matchedEvents, pair.zeroLine, STEP_RATE_IDS.has(indId)), 50);
     }
 
     function openThermometerDrawer() {
@@ -1437,7 +1447,7 @@
       }, 50);
     }
 
-    function initDualChart(leftName, leftUnit, leftArr, rightName, rightArr, matchedEvents, zeroLine) {
+    function initDualChart(leftName, leftUnit, leftArr, rightName, rightArr, matchedEvents, zeroLine, isStepRate) {
       const dom = document.getElementById('drawerChartDom');
       if (!dom) return;
       if (activeChart) activeChart.dispose();
@@ -1479,7 +1489,18 @@
           backgroundColor: 'rgba(255,255,255,0.96)',
           borderColor: 'rgba(0,0,0,0.08)',
           textStyle: { color: '#1D1D1F', fontSize: 12 },
-          extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,0.08); border-radius: 10px;'
+          extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,0.08); border-radius: 10px;',
+          formatter: function(params) {
+            if (!params || !params.length) return '';
+            let html = `<div style="font-weight:700;margin-bottom:4px;">${params[0].axisValue}</div>`;
+            params.forEach(p => {
+              const valStr = (p.value === null || p.value === undefined)
+                ? '<span style="color:#86868B;">暂未发布 (留空)</span>'
+                : `<b>${p.value}</b>`;
+              html += `<div style="display:flex;justify-content:space-between;gap:14px;"><span>${p.marker}${p.seriesName}</span>${valStr}</div>`;
+            });
+            return html;
+          }
         },
         legend: { data: [leftName, rightName], top: 0, textStyle: { color: '#515154', fontSize: 12 } },
         grid: { left: 48, right: 52, top: 34, bottom: 26 },
@@ -1494,7 +1515,9 @@
             type: 'line',
             yAxisIndex: 0,
             data: leftArr,
-            smooth: true,
+            connectNulls: false,
+            smooth: !isStepRate,
+            step: isStepRate ? 'end' : false,
             symbol: 'none',
             itemStyle: { color: '#0066CC' },
             lineStyle: { width: 2.5, color: '#0066CC' },
@@ -1511,7 +1534,9 @@
             type: 'line',
             yAxisIndex: 1,
             data: rightArr,
-            smooth: true,
+            connectNulls: false,
+            smooth: !isStepRate,
+            step: isStepRate ? 'end' : false,
             symbol: 'none',
             itemStyle: { color: '#D97706' },
             lineStyle: { width: 1.9, color: '#D97706' }
