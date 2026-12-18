@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "中美宏观与跨资产监控终端",
-    "updatedAt": "2026-12-18 00:53:53",
+    "updatedAt": "2026-12-19 00:29:54",
     "updatedAtTz": "Asia/Shanghai",
-    "pulledAtUtc": "2026-12-17 16:53:53",
+    "pulledAtUtc": "2026-12-18 16:29:54",
     "latestPeriod": "2026-12",
     "historyStart": "2006-01",
     "totalMonths": 252,
@@ -23,9 +23,9 @@
     },
     "dataCadence": "周度平滑视图 / 原始采样视图",
     "liveOfficialHits": {
-      "CN_10Y": 1.491,
-      "CN_2Y": 1.055,
-      "TREASURY_DATE": "2026-12-17",
+      "CN_10Y": 1.505,
+      "CN_2Y": 1.063,
+      "TREASURY_DATE": "2026-12-18",
       "HIST_TREASURY_MONTHS": 252,
       "CN_PMI": 49.4,
       "HIST_PMI_MONTHS": 227,
@@ -35,7 +35,7 @@
       "HIST_M1M2_MONTHS": 227,
       "HIST_PPI_MONTHS": 251,
       "CN_5Y_LPR": 3.5,
-      "CSI300_CLOSE": 3995.2,
+      "CSI300_CLOSE": 3992.54,
       "HIST_RZRQ_MONTHS": 202,
       "CN_SSF_INC_RATIO": 46.7,
       "CN_SSF_REPORT_DATE": "2026-09-30",
@@ -47,30 +47,30 @@
   "quantThermometer": {
     "modelName": "Macro-Barbell 双核市场温度计与调仓量化模型 v2.1",
     "methodology": "采用 6+5 因子滚动 5 年历史分位数加权合成（消除不同量纲噪音），分别度量【红利防御赔率】与【科技投机进攻胜率】。红利端特别引入「股息率自身绝对分位」因子，避免仅在低利率环境下跌入“利差虚厚但指数已在高位”的陷阱；通过两者温度差值（Regime Spread）自动生成每周定投调仓配比。",
-    "currentDividendScore": 68.7,
+    "currentDividendScore": 67.8,
     "prevDividendScore": 62.2,
     "currentTechScore": 52.5,
     "prevTechScore": 51.1,
-    "currentSpread": -16.2,
+    "currentSpread": -15.3,
     "recommendedWeight": "红利低波 60% : 科技成长 40%",
     "recommendedDivPct": 60,
     "recommendedTechPct": 40,
     "regimeLabel": "防御占优期（重配红利低波底仓，控制科技追高）",
-    "rebalanceAction": "红利防御配置温度 (68.7分) 显著高于 科技投机进攻温度 (52.5分)，差值 -16.2。当前国内低利率资产荒与全球低铜金比共振，红利赔率与胜率双优；科技受制于高美债实际利率，仅维持基础定投。",
+    "rebalanceAction": "红利防御配置温度 (67.8分) 显著高于 科技投机进攻温度 (52.5分)，差值 -15.3。当前国内低利率资产荒与全球低铜金比共振，红利赔率与胜率双优；科技受制于高美债实际利率，仅维持基础定投。",
     "dividendFactors": [
       {
         "id": "CN_DIV_SPREAD",
         "name": "中证红利低波股息利差(相对债券)",
         "weight": "25%",
-        "rawVal": "3.43%",
-        "factorScore": 94.2,
+        "rawVal": "3.42%",
+        "factorScore": 91.7,
         "direction": "正向（利差越厚得分越高）"
       },
       {
         "id": "CN_10Y_YIELD",
         "name": "中国10年期国债收益率(资产荒强度)",
         "weight": "15%",
-        "rawVal": "1.491%",
+        "rawVal": "1.505%",
         "factorScore": 99.2,
         "direction": "反向（国债利率越低险资越配红利）"
       },
@@ -94,8 +94,8 @@
         "id": "CN_CSI300_ERP",
         "name": "沪深300股债性价比底座",
         "weight": "15%",
-        "rawVal": "6.13%",
-        "factorScore": 45.8,
+        "rawVal": "6.11%",
+        "factorScore": 44.2,
         "direction": "正向（ERP越高整体赔率越佳）"
       },
       {
@@ -402,7 +402,7 @@
         55.6,
         57.8,
         62.2,
-        68.7
+        67.8
       ],
       "techSeries": [
         50.0,
@@ -910,7 +910,7 @@
         -10.5,
         -6.7,
         -11.1,
-        -16.2
+        -15.3
       ],
       "divWeightSeries": [
         55,
@@ -1229,8 +1229,8 @@
         "title": "沪深300 股债性价比极值",
         "condition": "沪深300 ERP 处近5年 ≥ 85% 分位",
         "action": "权益极度低估，定投翻倍并动用备用金。",
-        "current": 6.13,
-        "currentPct": 45.8,
+        "current": 6.11,
+        "currentPct": 44.2,
         "unit": "%",
         "triggered": false,
         "lastTriggerDate": "2022-05",
@@ -1315,7 +1315,7 @@
         "title": "红利股息安全垫变薄",
         "condition": "红利低波股息利差 ≤ 2.2%",
         "action": "红利性价比转弱，新增定投向科技端倾斜。",
-        "current": 3.43,
+        "current": 3.42,
         "currentPct": null,
         "unit": "%",
         "triggered": false,
@@ -1421,7 +1421,7 @@
         "title": "美债 10Y-2Y 解除倒挂",
         "condition": "10Y-2Y 利差由负转正（衰退警报真正级）",
         "action": "历史上衰退与暴跌多发生于解除倒挂后的走阔期，收紧科技仓位、提高现金。",
-        "current": 0.19,
+        "current": 0.18,
         "currentPct": null,
         "unit": "%",
         "triggered": false,
@@ -1443,7 +1443,7 @@
     "spxEtfStatus": "溢价率 +1.45%（低于 3.0% 警戒线，正常定投）",
     "blackSwanTrigger": "VIX 17.8 · 两融占比 8.4%（常态区间，备用金不动）",
     "wechatPushMode": "周日 20:00 定投体检 · 极端阈值实时推送",
-    "summaryAdvice": "红利防御配置温度 (68.7分) 显著高于 科技投机进攻温度 (52.5分)，差值 -16.2。当前国内低利率资产荒与全球低铜金比共振，红利赔率与胜率双优；科技受制于高美债实际利率，仅维持基础定投。"
+    "summaryAdvice": "红利防御配置温度 (67.8分) 显著高于 科技投机进攻温度 (52.5分)，差值 -15.3。当前国内低利率资产荒与全球低铜金比共振，红利赔率与胜率双优；科技受制于高美债实际利率，仅维持基础定投。"
   },
   "modules": [
     {
@@ -4014,16 +4014,16 @@
         "p0Alert": "单周急升 > 25bp 或 突破 4.8%"
       },
       "latestPeriod": "2026-12",
-      "current": 4.9,
+      "current": 4.99,
       "previous": 4.93,
-      "momDelta": -0.03,
-      "yoyDelta": 0.72,
-      "percentile5Y": 94.2,
-      "zScore5Y": 1.26,
+      "momDelta": 0.06,
+      "yoyDelta": 0.81,
+      "percentile5Y": 97.5,
+      "zScore5Y": 1.38,
       "mean5Y": 4.01,
       "std5Y": 0.71,
       "statusCode": "HIGH_EXTREME",
-      "autoVerdict": "近5年高位区间（94.2%分位，环比回落 -0.03）：留意均值回归拐点。",
+      "autoVerdict": "近5年高位区间（97.5%分位，环比上行 +0.06）：留意均值回归拐点。",
       "series": [
         4.53,
         4.55,
@@ -4276,7 +4276,7 @@
         5.29,
         4.94,
         4.93,
-        4.9
+        4.99
       ]
     },
     "US_10Y2Y_SPREAD": {
@@ -4297,16 +4297,16 @@
         "p0Alert": "倒挂状态切换（跨越0轴）"
       },
       "latestPeriod": "2026-12",
-      "current": 0.19,
+      "current": 0.18,
       "previous": 0.19,
-      "momDelta": 0.0,
-      "yoyDelta": -0.52,
-      "percentile5Y": 54.2,
-      "zScore5Y": 0.36,
+      "momDelta": -0.01,
+      "yoyDelta": -0.53,
+      "percentile5Y": 52.5,
+      "zScore5Y": 0.34,
       "mean5Y": 0.02,
       "std5Y": 0.49,
       "statusCode": "NORMAL",
-      "autoVerdict": "近5年常态区间（54.2%分位，环比持平 +0.0）：未触发极值阈值。",
+      "autoVerdict": "近5年常态区间（52.5%分位，环比回落 -0.01）：未触发极值阈值。",
       "series": [
         -0.01,
         -0.14,
@@ -4559,7 +4559,7 @@
         0.41,
         0.38,
         0.19,
-        0.19
+        0.18
       ]
     },
     "US_TIPS_10Y": {
@@ -4863,16 +4863,16 @@
         "p0Alert": null
       },
       "latestPeriod": "2026-12",
-      "current": 1.49,
+      "current": 1.5,
       "previous": 1.58,
-      "momDelta": -0.09,
-      "yoyDelta": -0.36,
+      "momDelta": -0.08,
+      "yoyDelta": -0.35,
       "percentile5Y": 0.8,
-      "zScore5Y": -1.54,
+      "zScore5Y": -1.52,
       "mean5Y": 2.22,
       "std5Y": 0.47,
       "statusCode": "LOW_EXTREME",
-      "autoVerdict": "近5年低位区间（0.8%分位，环比回落 -0.09）：处于历史底部区域。",
+      "autoVerdict": "近5年低位区间（0.8%分位，环比回落 -0.08）：处于历史底部区域。",
       "series": [
         2.98,
         2.93,
@@ -5125,7 +5125,7 @@
         1.68,
         1.65,
         1.58,
-        1.49
+        1.5
       ]
     },
     "CN_US_SPREAD": {
@@ -5146,16 +5146,16 @@
         "p0Alert": "USD/CNY 突破 7.30 或 跌破 6.80"
       },
       "latestPeriod": "2026-12",
-      "current": -3.41,
+      "current": -3.49,
       "previous": -3.35,
-      "momDelta": -0.06,
-      "yoyDelta": -1.08,
+      "momDelta": -0.14,
+      "yoyDelta": -1.16,
       "percentile5Y": 2.5,
-      "zScore5Y": -1.51,
+      "zScore5Y": -1.58,
       "mean5Y": -1.79,
       "std5Y": 1.08,
       "statusCode": "LOW_EXTREME",
-      "autoVerdict": "近5年低位区间（2.5%分位，环比回落 -0.06）：处于历史底部区域。",
+      "autoVerdict": "近5年低位区间（2.5%分位，环比回落 -0.14）：处于历史底部区域。",
       "series": [
         -1.55,
         -1.62,
@@ -5408,7 +5408,7 @@
         -3.61,
         -3.29,
         -3.35,
-        -3.41
+        -3.49
       ]
     },
     "US_CPI_PCE": {
@@ -6561,16 +6561,16 @@
         "p0Alert": "ERP分位 >= 85% 或 <= 15%"
       },
       "latestPeriod": "2026-12",
-      "current": 6.13,
+      "current": 6.11,
       "previous": 6.04,
-      "momDelta": 0.09,
-      "yoyDelta": 0.05,
-      "percentile5Y": 45.8,
-      "zScore5Y": -0.25,
+      "momDelta": 0.07,
+      "yoyDelta": 0.03,
+      "percentile5Y": 44.2,
+      "zScore5Y": -0.29,
       "mean5Y": 6.25,
       "std5Y": 0.49,
       "statusCode": "NEUTRAL_HOLD",
-      "autoVerdict": "股债性价比适中（6.13%，5Y 45.8%分位）：维持周定投。",
+      "autoVerdict": "股债性价比适中（6.11%，5Y 44.2%分位）：维持周定投。",
       "series": [
         3.69,
         3.24,
@@ -6823,7 +6823,7 @@
         5.99,
         6.0,
         6.04,
-        6.13
+        6.11
       ]
     },
     "CN_DIV_SPREAD": {
@@ -6844,16 +6844,16 @@
         "p0Alert": "利差 > 3.5%(极厚安全垫) 或 < 2.0%(透支)"
       },
       "latestPeriod": "2026-12",
-      "current": 3.43,
+      "current": 3.42,
       "previous": 3.34,
-      "momDelta": 0.09,
-      "yoyDelta": 0.24,
-      "percentile5Y": 94.2,
-      "zScore5Y": 1.15,
+      "momDelta": 0.08,
+      "yoyDelta": 0.23,
+      "percentile5Y": 91.7,
+      "zScore5Y": 1.11,
       "mean5Y": 3.18,
       "std5Y": 0.22,
       "statusCode": "GREEN_BUY",
-      "autoVerdict": "股息安全垫极厚（利差 3.43% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。",
+      "autoVerdict": "股息安全垫极厚（利差 3.42% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。",
       "series": [
         0.55,
         0.66,
@@ -7106,7 +7106,7 @@
         3.26,
         3.28,
         3.34,
-        3.43
+        3.42
       ]
     },
     "CN_BARBELL_RATIO": {
@@ -12174,7 +12174,7 @@
       4.88,
       4.56,
       4.74,
-      4.71
+      4.81
     ],
     "_AUX_CN_M1": [
       15.42,
@@ -14206,7 +14206,7 @@
       4357.62,
       3985.5,
       4114.32,
-      3995.2
+      3992.54
     ],
     "_AUX_CSI300_PE": [
       15.0,
@@ -15362,10 +15362,10 @@
       "indicatorId": "CN_DIV_SPREAD",
       "name": "中证红利低波股息利差 (红利底仓温度计)",
       "level": "P0_ACTION",
-      "current": 3.43,
+      "current": 3.42,
       "unit": "%",
-      "percentile5Y": 94.2,
-      "verdict": "股息安全垫极厚（利差 3.43% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。"
+      "percentile5Y": 91.7,
+      "verdict": "股息安全垫极厚（利差 3.42% > 3.0% 基准线）：长钱托底强，坚定持有红利底仓。"
     }
   ]
 }
