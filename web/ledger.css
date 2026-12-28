@@ -1,10 +1,3 @@
-#jbdesk .book-empty{padding:clamp(18px,4cqw,42px);gap:19px}
-#jbdesk .book-none{display:none}
-#jbdesk .book-empty h2{font-size:22px}
-#jbdesk .book-select{border-radius:12px;padding:18px;background:var(--soft);border:1px dashed var(--line);gap:10px}
-#jbdesk .book-select span{font-weight:600;color:var(--accent)}
-#jbdesk .book-select input{cursor:pointer;padding:0 8px 0 0;min-width:0}
-#jbdesk .book-select input::file-selector-button{border:0;border-radius:8px;background:var(--accent);color:var(--paper);font:inherit;padding:10px 15px;cursor:pointer;margin-right:12px;min-height:44px}
 #jbdesk .book-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;background:var(--bg);padding:16px;border-radius:11px}
 #jbdesk .book-num{display:grid;align-items:baseline;gap:5px}
 #jbdesk .book-num strong{font-size:clamp(18px,2.7cqw,26px);letter-spacing:-.02em}
@@ -39,3 +32,18 @@
  #jbdesk .book-tick{grid-template-columns:86px 1fr 60px;padding-inline:2px}
 }
 @media(prefers-reduced-motion:reduce){#jbdesk .book-arrow,#jbdesk .book-line summary{transition:none}}
+#jbdesk .vault-door{width:100%;max-width:490px;justify-self:center;display:grid;justify-items:center;text-align:center;padding:clamp(23px,4cqw,40px);margin:clamp(8px,4cqw,44px) auto;gap:10px}
+#jbdesk .vault-door h2{font-size:22px;font-weight:600}
+#jbdesk .vault-sign{border-radius:17px;background:var(--soft);width:54px;height:54px;display:grid;place-items:center;color:var(--accent);margin-bottom:4px}
+#jbdesk .vault-entry{width:100%;display:grid;text-align:left;gap:9px;margin-top:10px}
+#jbdesk .vault-entry input{font-size:16px;min-height:46px;min-width:0}
+#jbdesk .vault-entry button{font-weight:600;border-radius:9px;min-height:46px;background:var(--accent);color:var(--paper);margin-top:4px}
+#jbdesk .vault-entry button:disabled{opacity:.72;cursor:wait}
+#jbdesk .vault-door p{color:var(--sub);margin:0}
+#jbdesk #vault-warning{font-size:13px;color:var(--warm)}
+#jbdesk #vault-warning:empty{display:none}
+#jbdesk #vault-info{margin-top:6px;max-width:355px}
+#jbdesk button[data-ledger="lock"]{font-weight:600;background:var(--soft);color:var(--accent)}
+#jbdesk [data-private-panel] button{min-height:40px}
+#jbdesk .jdnav [data-go="page:4"]{color:var(--accent)}
+@container(min-width:925px){#jbdesk .jdnav [data-go="page:4"]::before{content:"";display:inline-block;width:12px;height:13px;margin-right:5px;vertical-align:-1px;background:currentColor;clip-path:polygon(15% 38%,15% 24%,23% 10%,36% 2%,64% 2%,77% 10%,85% 24%,85% 38%,70% 38%,70% 27%,61% 16%,39% 16%,30% 27%,30% 38%,96% 38%,96% 100%,4% 100%,4% 38%)}}

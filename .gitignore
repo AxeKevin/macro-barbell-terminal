@@ -5,3 +5,9 @@ __pycache__/
 .DS_Store
 .env*
 *.local
+*.pem
+*.key
+**/weeks.json
+**/account.json
+*密码*
+web/sealed.json.tmp

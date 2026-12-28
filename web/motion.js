@@ -152,7 +152,7 @@ function createDeskMotion(root) {
    }
    // Snapshot old pixels before repositioning a long page. Never leave an
    // outgoing interactive copy on screen. An interrupted visit can't win.
-   if(moving&&!fromNav&&!reduce()&&doc.startViewTransition&&doc.visibilityState!=='hidden'&&win.top===win){
+   if(moving&&!opts.privateView&&!fromNav&&!reduce()&&doc.startViewTransition&&doc.visibilityState!=='hidden'&&win.top===win){
      let updated=false
      try{
        const vt=doc.startViewTransition(()=>{updated=true;update(true)})
@@ -175,6 +175,10 @@ function createDeskMotion(root) {
      e.state=read()
      e.label=label()
      if(hasDOM){
+       if(root.querySelector('[data-private-panel]')){
+         e.y=0;e.focus=null;e.expanded=[];e.range=null
+         return
+       }
        e.y=scrollY()
        e.focus=focusInfo(lastAction||doc.activeElement)
        e.expanded=Array.from(root.querySelectorAll('details')).flatMap((el,i)=>el.open?[detailKey(el,i)]:[])

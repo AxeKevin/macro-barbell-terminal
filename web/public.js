@@ -1,5 +1,5 @@
 // Public market research only. All optional simulation inputs live in memory.
-const pages=['本周观察','市场图谱','事件复盘','调仓推演','持仓复盘']
+const pages=['本周观察','市场图谱','事件复盘','调仓推演','我的持仓']
 const publicMetrics=Object.keys(D)
 const todayBJ=new Date(Date.now()+8*3600000).toISOString().slice(0,10)
 const liveDay=todayBJ>DAY?todayBJ:DAY
@@ -82,6 +82,9 @@ const nav=motion.navigator({
   render,label:()=>page===1?D[metric].name:pages[page]
 })
 function render(opts={}){
+ const leaving=!!ROOT.querySelector('[data-private-panel]')
+ if(page!==4)weeklyLedger.clear()
+ if(leaving||page===4)opts={...opts,privateView:true}
  const back=nav.returnLabel?button('return','← 返回'+esc(nav.returnLabel),'slim jbReturn'):''
  chart.seq=0
  const reminder=reportAge>1?'<div class="pubwarning">最近一版数据批次为 '+esc(DAY)+'，距今 '+reportAge+' 天。请检查更新状态。图谱保留批次当时的标记，首页时效按当前日期复核。</div>':''

@@ -40,6 +40,7 @@ jobs:
         run: |
           uv run --no-project --python 3.11 python scripts/build_site.py
           node tests/public.cjs
+          node tests/vault.cjs
           diff -rq docs dist
       - name: Capture build ID
         id: meta

@@ -1,7 +1,7 @@
-"""Build the public, account-free edition. It never reads private data."""
+"""Build the public, public edition from market data and an already sealed envelope."""
 from pathlib import Path
 from datetime import date,datetime
-import hashlib,json,math,re
+import base64,hashlib,json,math,re
 import refresh,usfeed
 from fetch_macro_data import STATE,TZ
 
@@ -72,6 +72,17 @@ def revision(day,stamp,raw):
     return dict(version=ver,generated=stamp,processed=len(raw)-restricted,restricted=restricted,lagging=len(late),
                 failed=sum(bool(v.get('error')) for v in raw.values()),signal=title,watch=body)
 
+def sealed():
+    envelope=read(WEB/'sealed.json')
+    if set(envelope)!={'version','recipient','salt','keyIV','lock','key','iv','data'} or envelope['version']!='jb-sealed-1':
+        raise ValueError('Unexpected envelope format')
+    b={k:base64.b64decode(v,validate=True) for k,v in envelope.items() if k!='version'}
+    if any(len(b[k])!=length for k,length in [('keyIV',12),('iv',12),('salt',24),('key',384),('recipient',422)]):
+        raise ValueError('Unexpected key metadata')
+    if not 1500<len(b['lock'])<2500 or len(b['data'])<16400 or len(b['data'])%16384!=16:
+        raise ValueError('Missing sealed data')
+    return envelope
+
 def build():
     clock=read(STATE)
     day=clock['asof']
@@ -85,16 +96,16 @@ def build():
         rec['points']=rec['points'][-(120 if rec['freq']=='D' else 60):]
         if rec.get('releases'):rec['releases']={d:rec['releases'][d] for d,_ in rec['points']}
     data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
-    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev}
+    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'SEALED':sealed()}
     inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
-    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','ledger','public'))
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','ledger','public'))
     if '</script' in code.lower():raise ValueError('unsafe embed')
     style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion'))
     stamp=run['version']
     html="""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__CSP__'; object-src 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="中美利率、通胀、资金与跨资产观察，官方数据与低频复盘。">
 <title>宏观哑铃 · 中美市场观察</title>
 <meta name="macro-version" content="__VERSION__">
@@ -103,6 +114,8 @@ def build():
 <main id="jbdesk"></main><script>(function(){"use strict";
 """+inject+'\n'+code+'\n})();</script></body></html>\n'
     html=html.replace("__VERSION__",stamp)
+    script=html.split('<script>')[1].split('</script>')[0]
+    html=html.replace('__CSP__',base64.b64encode(hashlib.sha256(script.encode()).digest()).decode('ascii'))
     files={'index.html':html,'macro_dashboard_data.json':js(data)+'\n','status.json':js(data['meta'])+'\n','.nojekyll':''}
     for folder in ['dist','docs']:
         root=ROOT/folder

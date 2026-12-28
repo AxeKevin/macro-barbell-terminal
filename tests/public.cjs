@@ -31,7 +31,9 @@ function check(){
  assert.match(sim([4,-2,5,0]),/-2.93/)
  assert.equal(plan({now:10,target:5,band:1,dd:null,cut:null,thesis:'ok',channel:'ok'})[0],'考虑主动调减')
  route('page:4');verify()
- assert.match(ROOT.innerHTML,/本机查看持仓复盘/)
+ assert.match(ROOT.innerHTML,/我的持仓/)
+ assert.match(ROOT.innerHTML,/type="password"/)
+ assert.doesNotMatch(ROOT.innerHTML,/type="file"|逐笔持仓|券商显示口径/)
  const sample={received:'2025-01-01',securities:100,floating:1,invested:50,complete:true,rows:[['000010',50,2,null,100,1,null]],names:{'000010':'测试样本'}}
  const next={...sample,received:'2025-01-08',securities:125,rows:[['000010',40,2,null,80,1,null],['000020',5,9,null,45,0,null]],names:{...sample.names,'000020':'新样本'}}
  const book={schema:'jb-weeks-1',snapshots:[sample,next]}
