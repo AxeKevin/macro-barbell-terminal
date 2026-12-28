@@ -13,20 +13,30 @@ const flag=(x,w=false)=>'<span class="flag'+(w?' warn':'')+'">'+x+'</span>'
 const row=(x,y,z)=>'<div class="act"><strong>'+x+'</strong><strong>'+y+'</strong><span>'+z+'</span></div>'
 const source=k=>link(D[k].url,D[k].source)+(D[k].releases?.[date(k)]?'　'+link(D[k].releases[date(k)][1],D[k].releases[date(k)][0]+' 发布'):'')
 const isStep=k=>['DFEDTARU','CNLPR1','CNLPR5','IORB'].includes(k)
-const mkStamp=(day,monthly)=>monthly?day.slice(0,7):day
+const mkStamp=(day,monthly)=>monthly&&day.endsWith('-01')?day.slice(0,7):day
 const mkRaw=(y,unit)=>String(y).replace(/^(\-?\d+)/,n=>n.replace(/\B(?=(\d{3})+(?!\d))/g,','))+(unit==='指数'?'':unit)
 const mkGap=(d0,d1,freq)=>{
  if(freq==='M')return (Number(d1.slice(0,4))-Number(d0.slice(0,4)))*12+Number(d1.slice(5,7))-Number(d0.slice(5,7))>1
  return Date.parse(d1)-Date.parse(d0)>864e5*(freq==='W'?10:7)
 }
 const chart=(p,opt={})=>{
+ p=p.filter(([day,y])=>num(y)&&Number.isFinite(Date.parse(day)))
  if(!p.length)return '<div class="fact sml">暂无可绘制的观测值。</div>'
- if(p.length===1)return '<div class="fact sml">仅收录一期观测，暂不绘制趋势线。</div>'
  const {mini=false,dark=false,mark='',marks=[],monthly=false,step=false,label='趋势',key=''}=opt
  const z=D[key]||{},unit=z.unit||'',freq=z.freq||(monthly?'M':'D'),months=freq==='M'
  const t0=Date.parse(p[0][0]),span=Date.parse(p.at(-1)[0])-t0
  const ys=p.map(x=>x[1]),lo=Math.min(...ys),hi=Math.max(...ys)
- const pos=d=>(Date.parse(d)-t0)/span,yPos=y=>lo===hi ? .5 :(hi-y)/(hi-lo)
+ const pos=d=>span?(Date.parse(d)-t0)/span:.5,yPos=y=>lo===hi ? .5 :(hi-y)/(hi-lo)
+ const hints=[...new Set([mark,...marks].filter(d=>d>=p[0][0]&&d<=p.at(-1)[0]))]
+ const initial=p.findIndex(([d])=>d===mark),i=initial<0?p.length-1:initial
+ const stamp=d=>mkStamp(d,months),value=mkRaw(p[i][1],unit),dateText=stamp(p[i][0])
+ const data=esc(JSON.stringify({p,lo,hi,t0,span,months,unit,mini,i,hints,key}))
+ const pop='<span class="mk-pop" aria-hidden="true" hidden><span></span><b></b><span></span></span>'
+ const miniWrap=body=>'<span class="mk-spot mk-mini" data-plot="'+data+'">'+body+pop+'</span>'
+ if(p.length===1){
+   if(mini)return miniWrap('<span class="chip mk-dot">单期快照</span>')
+   return '<div class="mk-spot mk-single fact" data-plot="'+data+'" tabindex="0" role="img" aria-label="'+esc(label+'，单期观测，'+dateText+'，'+value)+'"><span class="mk-dot">'+dateText+'　<b>'+esc(value)+'</b></span><small>仅收录一期观测，暂不绘制趋势线。</small>'+pop+'</div>'
+ }
  const W=mini?126:1000,H=mini?34:180,margin=mini?3:0
  const gid='jbfill'+(++chart.seq),c=dark?'#9ae5bb':'var(--accent)'
  const commands=[],dots=[]
@@ -37,78 +47,173 @@ const chart=(p,opt={})=>{
    if(g)gap=true
    if(step&&i&&!g)commands.push('H'+x)
    commands.push((!i||g?'M':'L')+x+' '+a)
-   if(g||(!mini&&(p.length<24||i+1<p.length&&mkGap(d,p[i+1][0],freq)))||(!i&&p.length>1&&mkGap(d,p[1][0],freq)))dots.push('M'+x+' '+a+'h.01')
+   if(g||p.length===2||(!mini&&(p.length<24||i+1<p.length&&mkGap(d,p[i+1][0],freq)))||(!i&&p.length>1&&mkGap(d,p[1][0],freq)))dots.push('M'+x+' '+a+'h.01')
  })
  const line=commands.join(''),area=gap?'':'<path d="'+line+' L'+(W-margin)+' '+H+' H'+margin+'Z" fill="url(#'+gid+')"/>'
  const path=(d,width)=>'<path fill="none" d="'+d+'" stroke-linejoin="round" stroke-linecap="round" stroke="'+c+'" stroke-width="'+width+'" vector-effect="non-scaling-stroke"/>'
  const svg='<svg class="plt" aria-hidden="true" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+c+'" stop-opacity=".18"/><stop offset="1" stop-color="'+c+'" stop-opacity=".015"/></linearGradient></defs>'+area+path(line,mini?1.5:2)+(dots.length?path(dots.join(''),mini?2:4):'')+'</svg>'
- if(mini)return svg
- const hints=[...new Set([mark,...marks].filter(d=>d>=p[0][0]&&d<=p.at(-1)[0]))]
+ const cross='<span class="mk-cross" style="left:'+(100*pos(p[i][0]))+'%"><i style="top:'+(100*yPos(p[i][1]))+'%"></i></span>'
+ if(mini)return miniWrap(svg+cross)
  const flags=hints.map(d=>'<span class="mk-dash" style="left:'+(100*pos(d))+'%"></span>').join('')
- const initial=p.findIndex(([d])=>d===mark),i=initial<0?p.length-1:initial
- const stamp=d=>mkStamp(d,months),value=mkRaw(p[i][1],unit),dateText=stamp(p[i][0])
  const axis=y=>fmt(y,key?precision(key):2)
  const labels=lo===hi?'<span>'+axis(hi)+'</span>':'<span>'+axis(hi)+'</span><span>'+axis(lo)+'</span>'
- const data=esc(JSON.stringify({p,lo,hi,t0,span,months,unit}))
- return '<div class="mk-plot'+(dark?' mk-dark':'')+'"><div class="mk-read"><span class="mk-stamp">'+dateText+'</span><b class="mk-val">'+esc(value)+'</b></div>'+
+ return '<div class="mk-plot'+(dark?' mk-dark':'')+'"><div class="mk-read"><span class="mk-stamp">'+dateText+'</span><b class="mk-val">'+esc(value)+'</b>'+(dark?'<span class="mk-help">悬停或轻触读数</span>':'')+'</div>'+
  '<div class="mk-grid"><div class="mk-axis'+(lo===hi?' mk-flat':'')+'">'+labels+'</div>'+
- '<div role="slider" tabindex="0" class="mk-slider" data-plot="'+data+'" aria-label="'+esc(label+'，左右键逐项查看')+'" aria-orientation="horizontal" aria-valuemin="1" aria-valuemax="'+p.length+'" aria-valuenow="'+(i+1)+'" aria-valuetext="'+esc(dateText+'　'+value)+'">'+
- svg+flags+'<span class="mk-cross" style="left:'+(100*pos(p[i][0]))+'%"><i style="top:'+(100*yPos(p[i][1]))+'%"></i></span></div>'+
+ '<div role="slider" tabindex="0" class="mk-spot mk-slider" data-plot="'+data+'" aria-label="'+esc(label+'，左右键逐项查看')+'" aria-orientation="horizontal" aria-valuemin="1" aria-valuemax="'+p.length+'" aria-valuenow="'+(i+1)+'" aria-valuetext="'+esc(dateText+'　'+value)+'">'+
+ svg+flags+cross+pop+'</div>'+
  '<div class="mk-dates"><span>'+stamp(p[0][0])+'</span><span>'+stamp(p.at(-1)[0])+'</span></div></div>'+
- (dark?'':'<small class="mk-tip">点选曲线、横向滑动或按 ← → 查看原值'+(gap?'。断线表示观测有间隔，不补值。':'')+'</small>')+'</div>'
+ (dark?'':'<small class="mk-tip">悬停、轻触或按 ← → 查看最近观测点，按 Esc 复位。'+(gap?'断线表示观测有间隔，不补值。':'')+'</small>')+'</div>'
 }
 chart.seq=0
+// Keep the cursor on observations, even across weekends and missing periods.
 const mkData=new WeakMap()
-function mkSelect(el,x,command){
+let mkActive=null,mkTouch=null
+function mkSeries(el){
  let obj=mkData.get(el)
- if(!obj||obj.rev!==el.dataset.plot){obj=JSON.parse(el.dataset.plot);obj.rev=el.dataset.plot;mkData.set(el,obj)}
- const {p,lo,hi,t0,span,months,unit}=obj
- const last=p.length-1,at=Number(el.getAttribute('aria-valuenow'))-1
+ if(!obj||obj.rev!==el.dataset.plot){
+   obj=JSON.parse(el.dataset.plot)
+   obj.rev=el.dataset.plot
+   obj.times=obj.p.map(([d])=>Date.parse(d))
+   obj.at=obj.i
+   mkData.set(el,obj)
+ }
+ return obj
+}
+function mkNearest(times,when){
+ let l=0,r=times.length-1
+ while(l<r){const mid=(l+r)>>1;if(times[mid]<when)l=mid+1;else r=mid}
+ return l&&when-times[l-1]<times[l]-when?l-1:l
+}
+function mkPlace(el,pop,x,y,compact){
+ const box=el.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight
+ const inset=8,offset=14
+ const ceiling=Math.max(0,$('.jbhead')?.getBoundingClientRect().bottom||0)+inset-box.top
+ const floor=window.innerHeight-inset-box.top-h
+ const px=x*box.width,py=y*box.height
+ let left,top
+ if(!compact&&Math.max(px,box.width-px)>=w+offset){
+   left=px<box.width/2?px+offset:px-offset-w
+   top=Math.max(0,Math.min(box.height-h,py-h/2))
+ }else{
+   left=px-w/2
+   top=py-offset-h>=ceiling?py-offset-h:py+offset
+ }
+ pop.style.left=Math.round(Math.max(inset-box.left,Math.min(left,window.innerWidth-inset-w-box.left)))+'px'
+ pop.style.top=Math.round(Math.max(ceiling,Math.min(top,floor)))+'px'
+}
+function mkPaint(el,obj,i,open){
+ const {p,lo,hi,t0,span,months,unit,mini,hints,key,times}=obj
+ const [day,y]=p[i],stamp=mkStamp(day,months),value=mkRaw(y,unit)
+ const pop=el.querySelector('.mk-pop'),cross=el.querySelector('.mk-cross')
+ const px=span?(times[i]-t0)/span:.5,py=hi===lo ? .5 :(hi-y)/(hi-lo)
+ // The sparkline SVG includes a three-unit inset on each side.
+ const x=mini?(3+120*px)/126:px,top=mini?(3+28*py)/34:py
+ if(cross){
+   cross.style.left=(100*x)+'%'
+   cross.firstElementChild.style.top=(100*top)+'%'
+   if(!mini){
+     const plot=el.closest('.mk-plot')
+     plot.querySelector('.mk-stamp').textContent=stamp
+     plot.querySelector('.mk-val').textContent=value
+     el.setAttribute('aria-valuenow',String(i+1))
+     el.setAttribute('aria-valuetext',stamp+'　'+value)
+   }
+ }
+ obj.at=i
+ pop.hidden=!open
+ el.classList.toggle('mk-inspect',open)
+ if(!open)return
+ // Keep the original observation in the chart header and mark rounded values.
+ const decimals=n=>String(n).split('.')[1]?.length||0
+ const digits=Math.max(precision(key),Math.min(4,decimals(y)))
+ let comparison=p.length===1?'单期观测':'区间首期'
+ if(i){
+   const prev=p[i-1][1],delta=y-prev,places=Math.max(digits,Math.min(4,decimals(prev)))
+   const change=delta!==0&&Math.abs(delta)<.5*10**-places
+     ?(delta<0?'微降':'微升'):sign(delta,places)+(unit==='%'?' 个百分点':unit)
+   comparison='较前值 '+change
+ }
+ pop.children[0].textContent=stamp+(hints.includes(day)?' · 标注日':'')
+ pop.children[1].textContent=(decimals(y)>digits?'≈ ':'')+fmt(y,digits)+unit
+ pop.children[2].textContent=comparison
+ mkPlace(el,pop,x,top,mini||!cross)
+}
+function mkDismiss(){
+ const el=mkActive
+ mkActive=null
+ if(!el?.isConnected||!el.dataset.plot)return
+ const obj=mkSeries(el)
+ mkPaint(el,obj,obj.i,false)
+}
+function mkSelect(el,x,command){
+ const obj=mkSeries(el)
+ const {at,p,t0,span,mini,times}=obj,last=p.length-1
  let i
  if(command){
-   const keys={ArrowRight:at+1,ArrowUp:at+1,ArrowLeft:at-1,ArrowDown:at-1,Home:0,End:last,PageUp:at+10,PageDown:at-10}
+   const keys={ArrowRight:at+1,ArrowUp:at+1,ArrowLeft:at-1,ArrowDown:at-1,Home:0,End:last,PageUp:at+10,PageDown:at-10,focus:at}
    if(!Object.prototype.hasOwnProperty.call(keys,command))return false
    i=Math.max(0,Math.min(last,keys[command]))
  }else{
    const box=el.getBoundingClientRect()
    if(!box.width)return false
-   const when=t0+Math.min(1,Math.max(0,(x-box.left)/box.width))*span
-   i=p.findIndex(pt=>Date.parse(pt[0])>=when)
-   if(i<0)i=last
-   if(i>0&&when-Date.parse(p[i-1][0])<Date.parse(p[i][0])-when)i--
+   const ratio=(x-box.left)/box.width
+   const when=t0+(mini?(126*ratio-3)/120:ratio)*span
+   i=mkNearest(times,when)
  }
- if(i===at)return true
- const [day,y]=p[i],stamp=mkStamp(day,months),value=mkRaw(y,unit)
- const plot=el.closest('.mk-plot'),cross=el.querySelector('.mk-cross')
- plot.querySelector('.mk-stamp').textContent=stamp
- plot.querySelector('.mk-val').textContent=value
- cross.style.left=(100*(Date.parse(day)-t0)/span)+'%'
- cross.firstElementChild.style.top=(hi===lo?50:100*(hi-y)/(hi-lo))+'%'
- el.setAttribute('aria-valuenow',String(i+1))
- el.setAttribute('aria-valuetext',stamp+'　'+value)
+ if(mkActive===el&&i===at&&!el.querySelector('.mk-pop').hidden)return true
+ if(mkActive!==el)mkDismiss()
+ mkActive=el
+ mkPaint(el,obj,i,true)
  return true
 }
 ROOT.addEventListener('pointerdown',e=>{
- const el=e.target.closest('.mk-slider')
- if(!el||!e.isPrimary||e.button!==0)return
- el.focus({preventScroll:true})
+ const el=e.target.closest('.mk-spot')
+ if(!e.isPrimary||e.button!==0)return
+ mkTouch=e.pointerType==='touch'?el:null
+ if(!el){mkDismiss();return}
+ if(!el.matches('.mk-mini'))el.focus({preventScroll:true})
  if(el.setPointerCapture&&el.hasPointerCapture?.(e.pointerId)===false)el.setPointerCapture(e.pointerId)
  mkSelect(el,e.clientX)
 })
-ROOT.addEventListener('pointermove',e=>{
- const el=e.target.closest('.mk-slider')
- if(el&&e.isPrimary&&(e.pointerType==='mouse'||e.buttons))mkSelect(el,e.clientX)
+// Touch the small graph to read it. The rest of its row still opens details.
+ROOT.addEventListener('click',e=>{
+ if(mkTouch&&e.target.closest('.mk-mini')===mkTouch){
+   e.preventDefault()
+   e.stopPropagation()
+ }
+ mkTouch=null
+},true)
+function mkMove(e){
+ const el=e.target.closest('.mk-spot')
+ if(el&&e.isPrimary&&(e.pointerType!=='touch'||e.buttons))mkSelect(el,e.clientX)
+}
+ROOT.addEventListener('pointerover',mkMove)
+ROOT.addEventListener('pointermove',mkMove)
+ROOT.addEventListener('pointerout',e=>{
+ if(mkActive&&e.pointerType!=='touch'&&mkActive.contains(e.target)&&!mkActive.contains(e.relatedTarget))mkDismiss()
+})
+ROOT.addEventListener('pointercancel',()=>{mkTouch=null;mkDismiss()})
+document.defaultView?.addEventListener('resize',mkDismiss)
+document.defaultView?.addEventListener('blur',mkDismiss)
+document.addEventListener?.('pointerdown',e=>{if(mkActive&&!ROOT.contains(e.target))mkDismiss()})
+ROOT.addEventListener('focusin',e=>{
+ if(e.target.matches('.mk-spot:focus-visible'))mkSelect(e.target,0,'focus')
+})
+ROOT.addEventListener('focusout',e=>{
+ if(mkActive&&(e.target===mkActive||e.target.contains(mkActive)))mkDismiss()
 })
 ROOT.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return
- if(e.target.matches('.mk-slider')&&mkSelect(e.target,0,e.key)){e.preventDefault();e.stopPropagation()}
+ if(e.key==='Escape'&&mkActive){mkDismiss();e.preventDefault();return}
+ const el=e.target.matches('.mk-slider')?e.target:e.target.closest('.item')?.querySelector('.mk-mini')
+ if(el&&el.clientWidth&&mkSelect(el,0,e.key)){e.preventDefault();e.stopPropagation()}
 })
 function diff(k,n=1){let p=tail(k,n+1);if(!num(p[1]))return '单期观测'
  let x=v(k)-p[1];const u=D[k].unit
  if(u==='%'||u==='个百分点')return sign(x)+' 个百分点'
  return sign(x,precision(k))+u}
 function summary(k){let a=D[k],p=s(k)
- return '<button class="item" data-go="metric:'+k+'"><span class="tight"><b>'+esc(a.name)+'</b><small>'+dt(k)+(usable(k)||a.restricted?'':' · 待更新')+'</small></span><span class="minich">'+(p.length>2?chart(p.slice(-40),{mini:true,key:k,step:isStep(k),monthly:a.freq==='M',label:a.name}):'<span class="chip">'+(a.restricted?'查看来源':p.length===2?'两期抽样':'单期快照')+'</span>')+'</span><span class="right tight"><span class="rowval">'+show(k)+'</span><small>查看依据 ›</small></span></button>'}
+ return '<button class="item" data-go="metric:'+k+'"><span class="tight"><b>'+esc(a.name)+'</b><small>'+dt(k)+(usable(k)||a.restricted?'':' · 待更新')+'</small></span><span class="minich">'+(p.length?chart(p.slice(-40),{mini:true,key:k,step:isStep(k),monthly:a.freq==='M',label:a.name}):'<span class="chip">'+(a.restricted?'查看来源':'暂无观测')+'</span>')+'</span><span class="right tight"><span class="rowval">'+show(k)+'</span><small>查看依据 ›</small></span></button>'}
 const ready=(...ks)=>ks.every(k=>usable(k))
 let mkQuery=''
 const mkNormalize=v=>v.toLowerCase().replace(/[\s·_－-]/g,'')
@@ -197,7 +302,8 @@ function mapview(){
  const value=a.restricted?'<div class="fact tight"><h3>仅提供官方链接</h3><span>'+freq+' · 单位 '+esc(a.unit)+'</span></div>':
  '<div class="between"><div class="tight"><small>'+d+'　·　'+freq+'</small><div class="n">'+show(k)+'</div></div><div class="tight right"><div>'+flag(a.error?'本次获取异常':usable(k)?'收录观测':'时效待复核',!usable(k))+'</div><small>'+diffText+'</small></div></div>'+
  (a.error?'<div class="fact">本次未能更新，保留此前观测和日期。</div>':'')+'<div class="mk-window pile" data-metric="'+k+'">'+mkWindow(k)+'</div>'
- const refs='<div class="between"><small>'+k+'</small><span>'+source(k)+'</span></div>'
+ const lesson=typeof learnHome==='function'?button('learn:'+k,'读懂这个指标 →','slim'):''
+ const refs='<div class="between"><div class="flex"><small>'+k+'</small>'+lesson+'</div><span>'+source(k)+'</span></div>'
  const note='<p>'+esc(a.note)+'</p><div class="callout">'+changes[group]+'</div>'
  const values=!p.length?'':'<details class="mk-values"><summary>最近 '+Math.min(8,p.length)+' 期原值与时点</summary>'+p.slice(-8).reverse().map(showPoint).join('')+'<small>各期按观测日期标注。月初日期代表统计月份，正式发布可能滞后。</small></details>'
  return title+nav+'<div class="box pile mk-detail">'+select+value+refs+note+values+'</div><div class="box"><h3>'+groups[group]+' · 其他 '+others.length+' 项</h3>'+others.map(summary).join('')+'</div>'

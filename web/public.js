@@ -1,5 +1,5 @@
 // Public market research only. All optional simulation inputs live in memory.
-const pages=['本周观察','市场图谱','事件复盘','调仓推演','我的持仓']
+const pages=['本周观察','市场图谱','事件复盘','调仓推演','我的持仓','金融课堂']
 const publicMetrics=Object.keys(D)
 const todayBJ=new Date(Date.now()+8*3600000).toISOString().slice(0,10)
 const liveDay=todayBJ>DAY?todayBJ:DAY
@@ -12,7 +12,7 @@ const failed=publicMetrics.filter(k=>!D[k].restricted&&D[k].error)
 const reportAge=Math.floor((Date.parse(liveDay)-Date.parse(DAY))/86400000)
 const charts=[['CN10Y','中债 10 年'],['DFII10','美债实际利率'],['VIXCLS','VIX'],['GOLD','黄金']]
 let chosen=charts.find(x=>fresh(x[0]))?.[0]||'CN10Y'
-const linkMetric=(k,name)=>button('metric:'+k,esc(name)+' ›')
+const linkMetric=(k,name)=>button('metric:'+k,'<span title="'+learnTip(k)+'">'+esc(name)+' ›</span>')
 const unavailable=k=>D[k].restricted?'仅来源链接':D[k].error?'采集异常':fresh(k)?'':'时效待复核'
 const labelDate=k=>dt(k)+(unavailable(k)?' · '+unavailable(k):'')
 const dayLine=()=>'<div class="pubtime"><p>生成时间 '+esc(RUN.generated)+'（北京时间）　·　版本 '+esc(RUN.version)+'</p><p>数据源为政府部门、交易所、指数机构与官方数据库。FRED 等平台收录的第三方数据在指标详情标明原始提供方。仅供研究，市场快照不代表实时交易价格。</p></div>'
@@ -21,7 +21,7 @@ function publicHero(){
  const body=!vx?'先复核最新的 VIX 观测，避免根据旧值判断恐慌程度。':v('VIXCLS')>=30?'美股预期波动上升。先检查信用压力和风险预算，单点高波动无法确认底部。':'波动率未触发观察条件，维持按周复核，不据此增加交易频率。'
  const k=chosen
  const useRun=reportAge===0&&RUN.signal&&RUN.watch, sub=useRun?esc(RUN.signal):title
- return '<section class="hero"><div class="pile"><div class="caps">每周复核　 /　美股预期波动</div><h1>'+sub+'</h1><p>'+(useRun?esc(RUN.watch):body)+'</p><small>VIX 反映标普 500 的预期波动，A 股还要核对国内信用和企业盈利。</small><div class="flex">'+button('page:1','查看市场图谱 →','cta')+button('page:3','试算调仓')+'</div></div><div class="publine pubchart"><div class="filter">'+charts.map(([id,t])=>button('focus:'+id,t,'tabmini',k===id)).join('')+'</div><div class="between"><span class="chartnum">'+show(k)+'</span><small>'+labelDate(k)+'</small></div>'+chart(s(k).slice(-60),{key:k,dark:true,label:D[k].name})+'<div class="between"><small>最近 '+Math.min(s(k).length,60)+' 个观测值</small>'+button('metric:'+k,'来源与含义 ›','tabmini')+'</div></div></section>'
+ return '<section class="hero"><div class="pile"><div class="caps">每周复核　 /　美股预期波动</div><h1>'+sub+'</h1><p>'+(useRun?esc(RUN.watch):body)+'</p><small>VIX 反映标普 500 的预期波动，A 股还要核对国内信用和企业盈利。</small><div class="flex">'+button('page:1','查看市场图谱 →','cta')+button('page:3','试算调仓')+'</div></div><div class="publine pubchart"><div class="filter">'+charts.map(([id,t])=>button('focus:'+id,t,'tabmini',k===id)).join('')+'</div><div class="between"><span class="chartnum">'+show(k)+'</span><small>'+labelDate(k)+'</small></div>'+chart(s(k).slice(-60),{key:k,dark:true,label:D[k].name})+'<div class="between"><small>最近 '+Math.min(s(k).length,60)+' 个观测值</small>'+'<div class="flex">'+button('learn:'+k,'读懂指标 ›','tabmini')+button('metric:'+k,'查看原值 ›','tabmini')+'</div>'+'</div></div></section>'
 }
 function publicCard(name,value,status,note,links){
  return '<article class="box pubpanel"><div class="between"><h3>'+name+'</h3>'+flag(status,!value)+'</div><div class="n">'+(value||'数据待核对')+'</div><p>'+note+'</p><div class="pubtrail">'+links.map(([k,title])=>linkMetric(k,title)).join('')+'</div></article>'
@@ -72,14 +72,16 @@ function lab(){
  let select=(k,t,options)=>'<label>'+t+'<select data-input="'+k+'">'+options.map(([x,n])=>'<option value="'+x+'" '+(x===form[k]?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
  return '<div class="between"><h2>调仓推演</h2>'+button('reset','清空本项','slim')+'</div><div class="box pile"><div class="filter">'+simulations.map((t,i)=>button('lab:'+i,t,'',scenario===i)).join('')+'</div><small>每次只推演一个品种，占比都按同一组合计算。各品种分开试算，切换后保留草稿。刷新时清空，输入只在当前页面使用。</small><div class="half">'+field('now','当前占组合比例 %')+select('thesis','持有理由',[['review','尚未核实'],['ok','仍然成立'],['broken','确认失效']])+field('target','目标占比 %')+field('band','允许上下偏离的百分点')+field('dd','组合净值从高点回撤 %')+field('cut','可承受的组合回撤上限 %')+(scenario===4?select('channel','场内折溢价',[['unknown','资料不齐'],['ok','核对后可以接受'],['high','超出可接受范围']]):'')+'</div><div id="result" class="callout tight" aria-live="polite">'+previewPlan()+'</div><small>回撤用剔除出入金后的净值计算，并以正数填写。示例只检查持有理由、风险预算、仓位偏离和场内折溢价，不含手续费和交易冲击，不能代替交易判断。</small></div>'+illustration()
 }
+learnStart()
 const motion=createDeskMotion(ROOT)
 const nav=motion.navigator({
-  read:()=>({page,group,metric,eventIdx,eventK,chosen,scenario}),
+  read:()=>({page,group,metric,eventIdx,eventK,chosen,scenario,learning:{...learning}}),
   restore:state=>{
     ({page,group,metric,eventIdx,eventK,chosen,scenario}=state)
+    learning={...state.learning}
     form=drafts[scenario];asset=scenario===4?6:scenario
   },
-  render,label:()=>page===1?D[metric].name:pages[page]
+  render,label:()=>page===1?D[metric].name:page===5?learnName():pages[page]
 })
 function render(opts={}){
  const leaving=!!ROOT.querySelector('[data-private-panel]')
@@ -88,7 +90,7 @@ function render(opts={}){
  const back=nav.returnLabel?button('return','← 返回'+esc(nav.returnLabel),'slim jbReturn'):''
  chart.seq=0
  const reminder=reportAge>1?'<div class="pubwarning">最近一版数据批次为 '+esc(DAY)+'，距今 '+reportAge+' 天。请检查更新状态。图谱保留批次当时的标记，首页时效按当前日期复核。</div>':''
- const html='<header class="jbhead"><div class="pubbrand"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>宏观哑铃 <small>市场观察</small></div><nav class="jdnav">'+pages.map((n,i)=>button('page:'+i,n,'',page===i)).join('')+'</nav><div class="pubstamp"><small>数据批次　'+esc(DAY)+'</small><small>'+(publicMetrics.length-restrictedCount)+' 项数值 · '+stale.length+' 项待复核</small></div></header><div class="inner">'+back+reminder+[home,mapview,history,lab,ledgerView][page]()+'</div><footer class="foot">'+dayLine()+'</footer>'
+ const html='<header class="jbhead"><div class="pubbrand"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>宏观哑铃 <small>市场观察</small></div><nav class="jdnav">'+[0,1,2,3,5,4].map(i=>button('page:'+i,pages[i],'',page===i)).join('')+'</nav><div class="pubstamp"><small>数据批次　'+esc(DAY)+'</small><small>'+(publicMetrics.length-restrictedCount)+' 项数值 · '+stale.length+' 项待复核</small></div></header><div class="inner">'+back+reminder+[home,mapview,history,lab,ledgerView,learnHome][page]()+'</div><footer class="foot">'+dayLine()+'</footer>'
  motion.draw(html,opts)
  if(page===4&&!leaving)weeklyLedger.enter()
 }
@@ -97,7 +99,10 @@ function route(str,trigger){
  nav.capture()
  const from=page,prior=metric
  let [k,x]=str.split(':')
- if(trigger==='nav'&&k==='page'&&page===+x)return motion.toTop()
+ if(trigger==='nav'&&k==='page'&&page===+x){
+   if(page!==5||!learning.key)return motion.toTop()
+   k='school';x=learning.mode
+ }
  if(k==='group'&&page===1&&group===+x||k==='focus'&&chosen===x)return
  if(k==='page'&&pages[+x])page=+x
  if(k==='focus'&&charts.some(a=>a[0]===x))chosen=x
@@ -108,10 +113,11 @@ function route(str,trigger){
  if(k==='lab'&&simulations[+x]){scenario=+x;form=drafts[scenario];asset=scenario===4?6:scenario;page=3}
  if(k==='reset'){form=drafts[scenario]=emptyForm();if(scenario===4)motion.resetSimulation()}
  const detail=k==='metric'&&trigger!=='select'
- const push=page!==from||(detail&&prior!==metric)
+ const lesson=learnRoute(k,x)
+ const push=page!==from||(detail&&prior!==metric)||lesson
  const kind=push||k==='page'||detail?'page':['focus','eventK','evt','group','metric'].includes(k)?'chart':'local'
- const label=k==='focus'?D[chosen].name+' '+show(chosen):page===1?D[metric].name+' '+show(metric):page===2?EV[eventIdx].label+' '+D[eventK].name:k==='lab'?simulations[scenario]:k==='reset'?'当前推演已清空':pages[page]
- nav.commit({kind,push,nested:trigger!=='nav',anchor:detail&&from===1?'.mk-detail':'',label})
+ const label=k==='focus'?D[chosen].name+' '+show(chosen):page===1?D[metric].name+' '+show(metric):page===2?EV[eventIdx].label+' '+D[eventK].name:k==='lab'?simulations[scenario]:k==='reset'?'当前推演已清空':page===5?learnName():pages[page]
+ nav.commit({kind,push,nested:trigger!=='nav',anchor:detail&&from===1?'.mk-detail':k==='course'&&from===5?'.ls-read':'',label})
 }
 ROOT.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(!b)return;route(b.dataset.go,b.closest('.jdnav')?'nav':'button')})
 ROOT.addEventListener('change',e=>{if(e.target.id==='metric'||e.target.id==='evt')route(e.target.id+':'+e.target.value,'select')})

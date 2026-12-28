@@ -1,1 +1,1 @@
-{"schema":"public-v3","updatedAt":"2026-12-28 16:00:50","asof":"2026-12-28","version":"53ea73e46e66","generated":"2026-12-28 16:00:50","processed":73,"restricted":3,"lagging":9,"failed":0,"signal":"波动数据待更新","watch":"VIX 最近可见日期为 2026-12-23。先核对最新观测，不用旧数据做额外加仓判断。"}
+{"schema":"public-v3","updatedAt":"2026-12-28 16:00:50","asof":"2026-12-28","version":"125d22b9c61b","generated":"2026-12-28 16:00:50","processed":73,"restricted":3,"lagging":9,"failed":0,"signal":"波动数据待更新","watch":"VIX 最近可见日期为 2026-12-23。先核对最新观测，不用旧数据做额外加仓判断。"}

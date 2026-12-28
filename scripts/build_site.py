@@ -91,6 +91,23 @@ def enrollment():
         raise ValueError('Invalid device setup')
     return e
 
+def lessons(raw):
+    content={}
+    for area in ('assets','cn','us'):
+        data=read(WEB/('learn_'+area+'.json'))
+        if content.keys() & data.keys():raise ValueError('Duplicate lesson ID')
+        content.update(data)
+    if content.keys()!=raw.keys():raise ValueError('Lesson list does not match market data')
+    for key,entry in content.items():
+        chain,links=entry['chain'],entry['links']
+        prose=['meaning','analogy','signal','why','trap']
+        if not 3<=len(chain)<=4 or not all(isinstance(x,str) and x.strip() for x in chain+[entry[p] for p in prose]):
+            raise ValueError('Incomplete explanation '+key)
+        if (len(links)!=2 or len({l['key'] for l in links}|{key})!=3 or
+                any(l['key'] not in raw or not l['why'].strip() for l in links)):
+            raise ValueError('Invalid reading pair '+key)
+    return content
+
 def build():
     clock=read(STATE)
     day=clock['asof']
@@ -104,11 +121,11 @@ def build():
         rec['points']=rec['points'][-(120 if rec['freq']=='D' else 60):]
         if rec.get('releases'):rec['releases']={d:rec['releases'][d] for d,_ in rec['points']}
     data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
-    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'SEALED':sealed(),'ENROLL':enrollment()}
+    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'LESSONS':lessons(raw),'SEALED':sealed(),'ENROLL':enrollment()}
     inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
-    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','public'))
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','learn','public'))
     if '</script' in code.lower():raise ValueError('unsafe embed')
-    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion'))
+    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion','learn'))
     stamp=run['version']
     html="""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

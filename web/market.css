@@ -6,9 +6,23 @@
 #jbdesk .mk-grid{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:stretch;gap:8px 12px;padding:6px 5px 0 0;font-size:12px;color:var(--plot-text)}
 #jbdesk .mk-axis{line-height:16px;display:flex;justify-content:space-between;flex-direction:column;align-items:flex-end;margin:-8px 0}
 #jbdesk .mk-axis.mk-flat{justify-content:center}
-#jbdesk .mk-slider{height:clamp(132px,21cqw,190px);position:relative;touch-action:pan-y pinch-zoom;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#jbdesk .mk-spot{position:relative;touch-action:pan-y pinch-zoom;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#jbdesk .mk-slider{height:clamp(132px,21cqw,190px)}
 #jbdesk .mk-dark .mk-slider{height:105px}
-#jbdesk .mk-slider:focus-visible{outline:2px solid var(--plot-ink);outline-offset:5px;border-radius:3px}
+#jbdesk .mk-spot:focus-visible{outline:2px solid var(--plot-ink,var(--accent));outline-offset:5px;border-radius:3px}
+#jbdesk .mk-mini{display:block;--plot-ink:var(--accent);--plot-paper:var(--paper);text-align:center}
+#jbdesk .mk-mini:not(.mk-inspect) .mk-cross{display:none}
+#jbdesk .mk-mini .mk-cross i{width:8px;height:8px;border-width:1.5px}
+#jbdesk .mk-mini>*{pointer-events:none}
+#jbdesk .mk-single{display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+#jbdesk .mk-dot::before{content:"";display:inline-block;width:7px;height:7px;vertical-align:2px;background:var(--accent);border-radius:50%;margin-right:7px}
+#jbdesk .mk-inspect .mk-dot::before{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent)}
+#jbdesk .mk-pop:not([hidden]){display:grid;gap:2px}
+#jbdesk .mk-pop{pointer-events:none;position:absolute;z-index:6;background:#112f34;color:#d1e3e4;box-shadow:0 4px 15px #09252b2b;border:1px solid #ffffff2e;border-radius:10px;padding:8px 11px;width:min(181px,calc(100cqw - 44px));font-size:12px;font-weight:400;text-align:left;line-height:1.38;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#jbdesk .mk-pop b{font-size:15px;color:#abf3d1;font-weight:620}
+#jbdesk .mk-dark .mk-pop{background:#f6fffb;color:#395458;border-color:#d1eee2}
+#jbdesk .mk-dark .mk-pop b{color:#075a4c}
+#jbdesk .mk-help{margin-inline-start:auto;font-size:11px}
 #jbdesk .mk-slider::before,#jbdesk .mk-slider::after{content:"";pointer-events:none;position:absolute;inset:0;border-block:1px solid var(--plot-grid)}
 #jbdesk .mk-slider::after{top:50%;border-bottom:0}
 #jbdesk .mk-slider svg.plt{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;pointer-events:none}

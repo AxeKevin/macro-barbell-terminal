@@ -25,6 +25,67 @@ function check(){
  function assetsMissing(){return keys.flat().some(k=>!D[k])}
  assert.equal(Object.keys(EV[0].data).sort().join(','),'DGS10,VIXCLS')
  for(let key of keys.flat()){route('metric:'+key);verify();assert(ROOT.innerHTML.includes(esc(D[key].name)))}
+ // Every public chart must have its own matching lesson and two valid comparisons.
+ route('page:5','nav');verify()
+ assert.equal(Object.keys(LESSONS).length,keys.flat().length)
+ const checkPlot=(key,html)=>{
+   if(!s(key).length){assert.doesNotMatch(html,/class="mk-spot /);return}
+   assert(html.includes('class="mk-spot mk-'+(s(key).length===1?'single':'slider')))
+   assert(html.includes('class="mk-pop"'))
+ }
+ for(const key of keys.flat()){
+   route('metric:'+key)
+   assert(ROOT.innerHTML.includes('data-go="learn:'+key+'"'))
+   route('learn:'+key)
+   verify()
+   const row=LESSONS[key]
+   assert(ROOT.innerHTML.includes(esc(row.analogy)))
+   assert(ROOT.innerHTML.includes(esc(row.trap)))
+   assert(ROOT.innerHTML.includes('data-go="metric:'+key+'"'))
+   checkPlot(key,ROOT.innerHTML)
+   for(const {key:k,why} of row.links){
+     assert(ROOT.innerHTML.includes('data-go="learn:'+k+'"'))
+     assert(ROOT.innerHTML.includes(esc(why)))
+   }
+ }
+ for(const [i,c] of studyPaths.entries()){
+   route('course:'+i);verify()
+   assert(ROOT.innerHTML.includes(c.title))
+   for(const [key] of c.steps)if(key)assert.ok(D[key])
+   assert(ROOT.innerHTML.includes('基础词速查'))
+   assert(!ROOT.innerHTML.includes(c.answer))
+   route('answer:'+(1-c.correct));verify()
+   assert(ROOT.innerHTML.includes('再看一步'))
+   route('answer:'+c.correct);verify()
+   assert(ROOT.innerHTML.includes('答对了'))
+   assert(ROOT.innerHTML.includes(c.answer))
+   const id=c.steps[0][0]
+   route('learn:'+id);route('return')
+   assert(ROOT.innerHTML.includes(c.answer))
+ }
+ route('school:index');verify()
+ assert.equal(learnMatches().length,76)
+ for(const [i,groupKeys] of keys.entries()){route('shelf:'+i);assert.equal(learnMatches().length,groupKeys.length)}
+ route('clean')
+ for(const [q,k] of [['非农','PAYEMS'],['美国 cpi','CPIAUCNS'],['恐慌','VIXCLS'],['黄金','GOLD'],['红利 低波 股息','H30269_DY']]){
+   learning.query=q;assert(learnMatches().includes(k));route('learn:'+k);route('return')
+   assert.equal(learning.query,q)
+ }
+ learning.query='<img onerror="bad()">';assert(!learnIndex().includes('<img'))
+ learning.query='基点';assert(learnList().includes('25 个基点'))
+ route('clean')
+ const beforeTest=D.SSE_BUY
+ try{
+   D.SSE_BUY={...beforeTest,error:'unavailable'}
+   assert.equal(learnWorked(5),'')
+ }finally{D.SSE_BUY=beforeTest}
+ for(const i of [0,1,2,4,5])assert.doesNotMatch(learnWorked(i),/undefined|NaN|Infinity/)
+ assert.equal(mkNearest([0,30,80],-1),0)
+ assert.equal(mkNearest([0,30,80],19),1)
+ assert.equal(mkNearest([0,30,80],78),2)
+ assert.equal(mkNearest([0],8),0)
+ assert.equal(mkNearest([0,30,80],105),2)
+ route('page:0','nav');verify()
  route('page:2')
  for(let i=0;i<EV.length;i++){route('evt:'+i);for(let k of ['VIXCLS','DGS10']){route('eventK:'+k);verify()}}
  for(let i=0;i<5;i++){route('lab:'+i);verify();for(let f of ['now','target','band','dd','cut'])assert.equal(form[f],'')}
