@@ -83,6 +83,14 @@ def sealed():
         raise ValueError('Missing sealed data')
     return envelope
 
+def enrollment():
+    e=read(WEB/'enrollment.json')
+    if set(e)!={'iv','body','salt'}:raise ValueError('Invalid device setup')
+    b={k:base64.b64decode(v,validate=True) for k,v in e.items()}
+    if len(b['iv'])!=12 or len(b['salt'])!=24 or not 2000<len(b['body'])<4096:
+        raise ValueError('Invalid device setup')
+    return e
+
 def build():
     clock=read(STATE)
     day=clock['asof']
@@ -96,9 +104,9 @@ def build():
         rec['points']=rec['points'][-(120 if rec['freq']=='D' else 60):]
         if rec.get('releases'):rec['releases']={d:rec['releases'][d] for d,_ in rec['points']}
     data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
-    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'SEALED':sealed()}
+    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'SEALED':sealed(),'ENROLL':enrollment()}
     inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
-    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','ledger','public'))
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','public'))
     if '</script' in code.lower():raise ValueError('unsafe embed')
     style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion'))
     stamp=run['version']

@@ -47,3 +47,13 @@
 #jbdesk [data-private-panel] button{min-height:40px}
 #jbdesk .jdnav [data-go="page:4"]{color:var(--accent)}
 @container(min-width:925px){#jbdesk .jdnav [data-go="page:4"]::before{content:"";display:inline-block;width:12px;height:13px;margin-right:5px;vertical-align:-1px;background:currentColor;clip-path:polygon(15% 38%,15% 24%,23% 10%,36% 2%,64% 2%,77% 10%,85% 24%,85% 38%,70% 38%,70% 27%,61% 16%,39% 16%,30% 27%,30% 38%,96% 38%,96% 100%,4% 100%,4% 38%)}}
+#jbdesk .vault-entry select,#jbdesk #set-pin input{font-size:16px;min-width:0;min-height:44px}
+#jbdesk .vault-entry label{margin-top:4px}
+#jbdesk .vault-remember{display:flex;align-items:center;gap:8px;min-height:36px;color:var(--ink);cursor:pointer}
+#jbdesk .vault-remember input{width:18px;min-height:18px;cursor:pointer;accent-color:var(--accent)}
+#jbdesk .vault-status{padding:0 2px;gap:8px}
+#jbdesk .vault-note{font-size:13px}
+#jbdesk #pin-warning{color:var(--warm)}
+#jbdesk #pin-warning:empty{display:none}
+#jbdesk #set-pin button{min-height:41px}
+#jbdesk .vault-door button[data-ledger="resume"]{background:var(--accent);color:var(--paper);min-width:150px}

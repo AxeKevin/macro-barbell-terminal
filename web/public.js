@@ -83,13 +83,14 @@ const nav=motion.navigator({
 })
 function render(opts={}){
  const leaving=!!ROOT.querySelector('[data-private-panel]')
- if(page!==4)weeklyLedger.clear()
+ if(page!==4&&leaving)weeklyLedger.leave()
  if(leaving||page===4)opts={...opts,privateView:true}
  const back=nav.returnLabel?button('return','← 返回'+esc(nav.returnLabel),'slim jbReturn'):''
  chart.seq=0
  const reminder=reportAge>1?'<div class="pubwarning">最近一版数据批次为 '+esc(DAY)+'，距今 '+reportAge+' 天。请检查更新状态。图谱保留批次当时的标记，首页时效按当前日期复核。</div>':''
  const html='<header class="jbhead"><div class="pubbrand"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>宏观哑铃 <small>市场观察</small></div><nav class="jdnav">'+pages.map((n,i)=>button('page:'+i,n,'',page===i)).join('')+'</nav><div class="pubstamp"><small>数据批次　'+esc(DAY)+'</small><small>'+(publicMetrics.length-restrictedCount)+' 项数值 · '+stale.length+' 项待复核</small></div></header><div class="inner">'+back+reminder+[home,mapview,history,lab,ledgerView][page]()+'</div><footer class="foot">'+dayLine()+'</footer>'
  motion.draw(html,opts)
+ if(page===4&&!leaving)weeklyLedger.enter()
 }
 function route(str,trigger){
  if(str==='return')return nav.back()
