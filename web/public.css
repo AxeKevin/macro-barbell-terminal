@@ -1,0 +1,48 @@
+#jbdesk .pubbrand{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:650;letter-spacing:.04em}
+#jbdesk .pubstamp{display:grid;gap:1px;text-align:right;line-height:1.4}
+#jbdesk .hero .pubname{font-size:13px;font-weight:550;color:#dbf5ed}
+#jbdesk .hero .publine{display:grid;gap:6px}
+#jbdesk .hero .pubchart{max-width:480px;width:100%;justify-self:center}
+#jbdesk .pubstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#jbdesk .pubstat{display:grid;gap:4px;align-content:start;border-left:2px solid var(--line);padding:2px 14px}
+#jbdesk .pubstat b{font-size:21px;letter-spacing:-.02em;line-height:1.45}
+#jbdesk .pubstat small{display:block}
+#jbdesk .pubstat button{text-align:left;padding:0;font-size:13px;color:var(--accent);font-weight:550}
+#jbdesk .pubpanel{display:flex;flex-direction:column;gap:10px}
+#jbdesk .pubpanel p{flex:1}
+#jbdesk .pubpanel .sml{display:block}
+#jbdesk .pubtrail{border-top:1px solid var(--line);padding-top:9px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#jbdesk .pubtrail button{font-size:13px;color:var(--accent);padding:4px 0;text-align:left}
+#jbdesk .pubtrail button+button:before{content:"·";margin-right:9px;color:var(--sub)}
+#jbdesk .pubtime{margin-top:4px;display:grid;gap:4px}
+#jbdesk .pubtime p{font-size:12px;color:var(--sub)}
+#jbdesk .pubwarning{background:var(--ws);color:var(--warm);padding:10px 14px;border-radius:9px}
+#jbdesk .publegend{font-size:13px;margin-top:6px}
+#jbdesk .pubhealth{display:grid;gap:12px;padding:12px 0}
+#jbdesk .pubhealth button{justify-self:start}
+#jbdesk .pubstats .bad{color:var(--warm)}
+#jbdesk .pubhealth summary{font-size:15px}
+#jbdesk .pubhealth[open]>summary{margin-bottom:8px}
+#jbdesk .pubpanel h3{font-size:17px}
+@container(max-width:800px){
+ #jbdesk .hero .tabmini{padding:6px 5px}
+ #jbdesk .pubstamp{font-size:11px}
+ #jbdesk .pubbrand{font-size:17px}
+}
+@container(max-width:625px){
+ #jbdesk .pubstats{grid-template-columns:1fr;gap:11px}
+ #jbdesk .pubstat{grid-template-columns:1.15fr 1fr;gap:2px 6px;padding:2px 8px}
+ #jbdesk .pubstat b{font-size:17px;text-align:right}
+ #jbdesk .pubstat small{grid-column:1/-1}
+ #jbdesk .pubpanel h3{font-size:16px}
+ #jbdesk .pubtrail{gap:7px}
+ #jbdesk .pubbrand small{display:none}
+ #jbdesk .pubtime{gap:6px}
+ #jbdesk .hero .pubchart{max-width:none}
+}
+@container(max-width:380px){
+ #jbdesk .pubstamp small{font-size:11px}
+ #jbdesk .pubbrand{font-size:15px}
+ #jbdesk .pubpanel .between{gap:5px}
+ #jbdesk .pubtrail button+button:before{margin-right:4px}
+}

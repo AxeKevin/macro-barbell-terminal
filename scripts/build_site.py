@@ -1,63 +1,113 @@
-#!/usr/bin/env python3
-"""
-M4 静态看板构建与自检引擎 (build_site.py)
-- 读取 data/macro_dashboard_data.json 与 web/template.html
-- 执行 Watchdog 数据完整性校验
-- 同时输出至 dist/ 与 docs/（支持 GitHub Pages 从 main /docs 分支零故障直出）
-"""
-import json
-import os
-import sys
+"""Build the public, account-free edition. It never reads private data."""
+from pathlib import Path
+from datetime import date,datetime
+import hashlib,json,math,re
+import refresh,usfeed
+from fetch_macro_data import STATE,TZ
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_PATH = os.path.join(ROOT, "data", "macro_dashboard_data.json")
-TPL_PATH = os.path.join(ROOT, "web", "template.html")
-DIST_DIR = os.path.join(ROOT, "dist")
-DOCS_DIR = os.path.join(ROOT, "docs")
+ROOT=Path(__file__).resolve().parent.parent
+WEB=ROOT/'web'
+LIMIT={'D':4,'W':14,'M':62}
+def read(p):return json.loads(p.read_text(encoding='utf8'))
+def js(x):return json.dumps(x,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')
+def text(p):return (WEB/p).read_text(encoding='utf8')
 
+def metrics(day):
+    out={}
+    for group in refresh.MODULES:
+        batch=read(refresh.INPUT/(group+'.json'))
+        for key,a in batch.items():
+            if not re.fullmatch('[A-Za-z0-9_]+',key) or key in out or key in usfeed.LINKS_ONLY:
+                raise ValueError('Bad or disallowed series '+key)
+            refresh._validate(a,group,day)
+            allow=('name','unit','freq','note','source','url','points','releases','released','lastSuccess')
+            x={k:a[k] for k in allow if k in a}
+            if a.get('error'):x['error']='本期未能更新，保留最近可核验值。'
+            out[key]=x
+    for key in usfeed.LINKS_ONLY:
+        name,unit,freq,origin,note=usfeed.SERIES[key]
+        out[key]=dict(name=name,unit=unit,freq=freq,source='FRED · '+origin,points=[],restricted=True,
+          note=note+' 该序列在公开版保留官方入口，请到来源页核对原值与日期。',url=usfeed.BASE+'series/'+key)
+    if len(out)!=76:raise ValueError('Series inventory changed')
+    if all(a.get('error') for a in out.values() if not a.get('restricted')):raise RuntimeError('No healthy feed. Kept previous site.')
+    return out
 
-def main():
-    os.makedirs(DIST_DIR, exist_ok=True)
-    os.makedirs(DOCS_DIR, exist_ok=True)
-    if not os.path.exists(DATA_PATH):
-        print(f"ERROR: Data file not found at {DATA_PATH}. Run fetch_macro_data.py first.", file=sys.stderr)
-        sys.exit(1)
+def stale(a,day):
+    return bool(a.get('error')) or not a['points'] or not 0<=(date.fromisoformat(day)-date.fromisoformat(a['points'][-1][0])).days<=LIMIT[a['freq']]
 
-    with open(DATA_PATH, "r", encoding="utf-8") as f:
-        payload = json.load(f)
+def long_window(rows,day):
+    points={d[:7]:v for d,v in rows if d[:7]<day[:7]}
+    i=int(day[:4])*12+int(day[5:7])-1
+    months=['%04d-%02d'%(k//12,k%12+1) for k in range(i-60,i)]
+    if not all(m in points for m in months):return None
+    last=points[months[-1]]
+    return dict(last=last,n=sum(points[m]<=last for m in months),end=months[-1])
 
-    indicators = payload.get("indicators", {})
-    dates = payload.get("dates", [])
-    if len(indicators) < 30 or len(dates) < 60:
-        print(f"WATCHDOG FAILED: indicators={len(indicators)}, dates={len(dates)}", file=sys.stderr)
-        sys.exit(1)
+def events(d):
+    cases=read(WEB/'events.json')
+    for e in cases:
+        e['data']={}
+        for key in ['DGS10','VIXCLS']:
+            series=d[key]['points']
+            i=next((i for i,x in enumerate(series) if x[0]==e['day']),None)
+            if not i:raise ValueError('Missing case reference')
+            e['data'][key]=series[max(i-6,0):i+21]
+    return cases
 
-    for iid, meta in indicators.items():
-        if not meta.get("officialUrl") or not meta.get("officialSource"):
-            print(f"WATCHDOG FAILED: Indicator {iid} missing official traceability source/url", file=sys.stderr)
-            sys.exit(1)
-        if len(meta.get("series", [])) != len(dates):
-            print(f"WATCHDOG FAILED: Indicator {iid} series length mismatch", file=sys.stderr)
-            sys.exit(1)
+def revision(day,stamp,raw):
+    restricted=sum(1 for a in raw.values() if a.get('restricted'))
+    late=[k for k,a in raw.items() if not a.get('restricted') and stale(a,day)]
+    vx=raw['VIXCLS']
+    mark,n=vx['points'][-1]
+    if 'VIXCLS' in late:
+        title='波动数据待更新'
+        body=f'VIX 最近可见日期为 {mark}。先核对最新观测，不用旧数据做额外加仓判断。'
+    elif n>=30:
+        title='高波动，先复核'
+        body='VIX 已触及示例观察值。结合信用利差与市场跌幅检查流动性，单一指标不能确认底部。'
+    else:
+        title='按周复核'
+        body='VIX 暂未触及示例观察值。保留原有节奏，结合国内订单、利率和融资变化再看有无调整必要。'
+    ver=hashlib.sha256((stamp+js(raw)+''.join(text(x.name) for x in sorted(WEB.iterdir()) if x.suffix in ('.js','.css','.json'))+Path(__file__).read_text()).encode()).hexdigest()[:12]
+    return dict(version=ver,generated=stamp,processed=len(raw)-restricted,restricted=restricted,lagging=len(late),
+                failed=sum(bool(v.get('error')) for v in raw.values()),signal=title,watch=body)
 
-    with open(TPL_PATH, "r", encoding="utf-8") as f:
-        tpl_html = f.read()
-
-    js_inline = "window.MACRO_DASHBOARD_DATA = " + json.dumps(payload, ensure_ascii=False) + ";\n"
-    final_html = tpl_html.replace('<script src="macro_data.js"></script>', f"<script>\n{js_inline}</script>")
-
-    for target_dir in (DIST_DIR, DOCS_DIR):
-        with open(os.path.join(target_dir, "index.html"), "w", encoding="utf-8") as f:
-            f.write(final_html)
-        with open(os.path.join(target_dir, "macro_dashboard_data.json"), "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False, indent=2)
-
-    with open(os.path.join(DOCS_DIR, ".nojekyll"), "w", encoding="utf-8") as f:
-        f.write("")
-
-    out_html = os.path.join(DIST_DIR, "index.html")
-    print(f"BUILD OK: {out_html} ({os.path.getsize(out_html)} bytes), synced to docs/, Watchdog passed for {len(indicators)} indicators.")
-
-
-if __name__ == "__main__":
-    main()
+def build():
+    clock=read(STATE)
+    day=clock['asof']
+    if day>datetime.now(TZ).date().isoformat():raise ValueError('Future build')
+    raw=metrics(day)
+    run=revision(day,clock['generated'],raw)
+    ev=events(raw)
+    window=long_window(raw['DFII10']['points'],day)
+    # Public landing and machine feed contain the same limited observation window.
+    for rec in raw.values():
+        rec['points']=rec['points'][-(120 if rec['freq']=='D' else 60):]
+        if rec.get('releases'):rec['releases']={d:rec['releases'][d] for d,_ in rec['points']}
+    data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
+    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev}
+    inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','public'))
+    if '</script' in code.lower():raise ValueError('unsafe embed')
+    style=text('style.css')+'\n'+text('public.css')
+    stamp=run['version']
+    html="""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="中美利率、通胀、资金与跨资产观察，官方数据与低频复盘。">
+<title>宏观哑铃 · 中美市场观察</title>
+<meta name="macro-version" content="__VERSION__">
+<style>html{color-scheme:light dark;background:light-dark(#e5eceb,#081317)}body{margin:0 auto;padding:clamp(0px,1.8vw,24px);max-width:1090px}@media(max-width:620px){body{padding:0}}</style>
+<style>"""+style+"""</style></head><body><noscript>启用 JavaScript 查看市场图谱或访问 <a href="./macro_dashboard_data.json">原始数据</a>。</noscript>
+<main id="jbdesk"></main><script>(function(){"use strict";
+"""+inject+'\n'+code+'\n})();</script></body></html>\n'
+    html=html.replace("__VERSION__",stamp)
+    files={'index.html':html,'macro_dashboard_data.json':js(data)+'\n','status.json':js(data['meta'])+'\n','.nojekyll':''}
+    for folder in ['dist','docs']:
+        root=ROOT/folder
+        root.mkdir(exist_ok=True)
+        for file,value in files.items():
+            (root/file).write_text(value,encoding='utf8')
+    print('Built',stamp,run['generated'],'· sources:',run['processed'],'· freshness warnings:',run['lagging'],'· errors:',run['failed'])
+if __name__=='__main__':build()

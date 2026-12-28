@@ -1,0 +1,7 @@
+private/
+dist/weights.fragment
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+*.local

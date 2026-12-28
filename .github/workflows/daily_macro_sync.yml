@@ -1,90 +1,96 @@
-name: Daily Macro & Barbell Sync & Deploy
-
+name: Macro daily refresh and Pages
 on:
   schedule:
-    # 北京时间每日 18:35（UTC 10:35，A 股收盘后）
-    - cron: '35 10 * * *'
+    # Asia/Shanghai 07:35 and 18:35
+    - cron: '35 10,23 * * *'
   workflow_dispatch:
   push:
-    branches: [ main, master ]
-
+    branches: [main]
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-
+  contents: read
 concurrency:
-  group: "pages"
+  group: macro-pages
   cancel-in-progress: false
-
 jobs:
-  fetch-build-deploy:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 19
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONPATH: scripts
+      TZ: Asia/Shanghai
     steps:
-      - name: 1. Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: 2. Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      - name: 3. Fetch Official US-CN Macro Data & Compute Quant Thermometer
-        id: fetch_data
-        env:
-          ENABLE_FRED_DIRECT: "1"
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-          TZ: Asia/Shanghai
+      - uses: astral-sh/setup-uv@v6
+      - name: Check source parsers
+        run: uv run --no-project --python 3.11 python -m unittest discover -s tests
+      - name: Collect and validate official observations
+        if: github.event_name != 'push'
+        run: uv run --no-project --python 3.11 --with-requirements requirements.txt python scripts/fetch_macro_data.py
+      - name: Build, check privacy, and test interactions
         run: |
-          python3 scripts/fetch_macro_data.py
-
-      - name: 4. Build Static Site & Run Watchdog Self-Check
-        id: build_site
+          uv run --no-project --python 3.11 python scripts/build_site.py
+          node tests/public.cjs
+          diff -rq docs dist
+      - name: Capture build ID
+        id: meta
         run: |
-          python3 scripts/build_site.py
-
-      - name: 5. Commit Updated Time-Series Snapshot & docs/ Back to Repo
-        id: commit_data
+          echo "version=$(jq -r .version dist/status.json)" >> "$GITHUB_OUTPUT"
+          jq -r '"Batch " + .generated + " CST | checked " + (.processed|tostring) + " | delayed " + (.lagging|tostring) + " | fetch errors " + (.failed|tostring)' dist/status.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve validated history and branch site
+        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ dist/ docs/
-          git diff --staged --quiet || git commit -m "chore(data): auto-sync official macro data $(date -u +'%Y-%m-%d %H:%M UTC') [skip ci]"
-          git push || true
-
-      - name: 6. Upload Pages Artifact (dist/)
-        uses: actions/upload-pages-artifact@v3
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- scripts/input/*.json docs/index.html docs/macro_dashboard_data.json docs/status.json dist/index.html dist/macro_dashboard_data.json dist/status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data: refresh public macro observations $(date -u +'%Y-%m-%dT%H:%MZ')"
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
-
-      - name: 7. Deploy to GitHub Pages (Attempt 1)
-        id: deploy_attempt_1
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://axekevin.github.io/macro-barbell-terminal/
+    steps:
+      - name: Deploy validated Pages artifact
+        id: deploy
         continue-on-error: true
         uses: actions/deploy-pages@v4
-
-      - name: 8. Wait 15s before Retry 2
-        if: steps.deploy_attempt_1.outcome == 'failure'
-        run: sleep 15
-
-      - name: 9. Deploy to GitHub Pages (Attempt 2)
-        id: deploy_exec_2
-        if: steps.deploy_attempt_1.outcome == 'failure'
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-
-      - name: 10. Wait 25s before Retry 3
-        if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_exec_2.outcome == 'failure'
-        run: sleep 25
-
-      - name: 11. Deploy to GitHub Pages (Attempt 3)
-        id: deploy_exec_3
-        if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_exec_2.outcome == 'failure'
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-
-      - name: 12. Send WeChat Summary via ServerChan Turbo
-        if: ${{ always() && steps.build_site.outcome == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      - name: Verify public HTML and data have the expected version
         env:
-          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
-          PAGES_DEPLOY_STATUS: ${{ (steps.deploy_attempt_1.outcome == 'success' || steps.deploy_exec_2.outcome == 'success' || steps.deploy_exec_3.outcome == 'success') && 'success' || 'degraded' }}
-        run: python3 scripts/notify_wechat.py
+          EXPECTED: ${{ needs.build.outputs.version }}
+          ARTIFACT_RESULT: ${{ steps.deploy.outcome }}
+        run: |
+          base='https://axekevin.github.io/macro-barbell-terminal'
+          [[ "$EXPECTED" =~ ^[a-f0-9]{12}$ ]]
+          for attempt in {1..15}; do
+            if curl -qfsSL --max-time 12 "$base/?v=$EXPECTED" | grep -F "name=\"macro-version\" content=\"$EXPECTED\"" >/dev/null &&
+               curl -qfsSL --max-time 14 "$base/macro_dashboard_data.json?v=$EXPECTED" | jq -e --arg v "$EXPECTED" '.meta.version == $v' >/dev/null; then
+              echo "Verified live version $EXPECTED" >> "$GITHUB_STEP_SUMMARY"
+              if [[ "$ARTIFACT_RESULT" != success ]]; then
+                echo "::warning::Artifact deployment failed; the branch-published copy was verified."
+              fi
+              exit 0
+            fi
+            sleep 18
+          done
+          echo "::error::Pages did not serve the expected build and observations."
+          exit 1
