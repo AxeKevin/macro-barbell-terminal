@@ -54,6 +54,9 @@ def events(d):
             e['data'][key]=series[max(i-6,0):i+21]
     return cases
 
+def classroom_art():
+    return base64.b64encode((WEB/'classroom.webp').read_bytes()).decode('ascii')
+
 def revision(day,stamp,raw):
     restricted=sum(1 for a in raw.values() if a.get('restricted'))
     late=[k for k,a in raw.items() if not a.get('restricted') and stale(a,day)]
@@ -68,7 +71,7 @@ def revision(day,stamp,raw):
     else:
         title='按周复核'
         body='VIX 暂未触及示例观察值。保留原有节奏，结合国内订单、利率和融资变化再看有无调整必要。'
-    ver=hashlib.sha256((stamp+js(raw)+''.join(text(x.name) for x in sorted(WEB.iterdir()) if x.suffix in ('.js','.css','.json'))+Path(__file__).read_text()).encode()).hexdigest()[:12]
+    ver=hashlib.sha256((stamp+js(raw)+classroom_art()+''.join(text(x.name) for x in sorted(WEB.iterdir()) if x.suffix in ('.js','.css','.json'))+Path(__file__).read_text()).encode()).hexdigest()[:12]
     return dict(version=ver,generated=stamp,processed=len(raw)-restricted,restricted=restricted,lagging=len(late),
                 failed=sum(bool(v.get('error')) for v in raw.values()),signal=title,watch=body)
 
@@ -123,9 +126,10 @@ def build():
     data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
     front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'LESSONS':lessons(raw),'SEALED':sealed(),'ENROLL':enrollment()}
     inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
-    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','learn','public'))
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','lesson-icons','lesson-scenes','learn','public'))
     if '</script' in code.lower():raise ValueError('unsafe embed')
-    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion','learn'))
+    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion','learn','lesson-scenes'))
+    style=style.replace('__CLASSROOM_WEBP__',classroom_art())
     stamp=run['version']
     html="""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

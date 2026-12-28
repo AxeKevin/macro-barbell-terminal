@@ -3,6 +3,8 @@ const site=__dirname+'/../docs/'
 const html=fs.readFileSync(site+'index.html','utf8')
 const data=JSON.parse(fs.readFileSync(site+'macro_dashboard_data.json'))
 const stat=JSON.parse(fs.readFileSync(site+'status.json'))
+assert.match(html,/data:image\/webp;base64,UklGR/)
+assert.doesNotMatch(html,/__CLASSROOM_WEBP__/)
 assert.deepEqual(fs.readdirSync(site).sort(),['.nojekyll','index.html','macro_dashboard_data.json','status.json'])
 assert.equal(data.meta.version,stat.version)
 assert.ok(html.includes('name="macro-version" content="'+stat.version+'"'))
@@ -21,6 +23,11 @@ function check(){
  const verify=()=>{assert.doesNotMatch(ROOT.innerHTML,/undefined|NaN|Infinity|\[object Object\]/);assert.ok(ROOT.innerHTML.length>400)}
  verify()
  assert.equal(new Set(keys.flat()).size,76)
+ assert.equal((ROOT.innerHTML.match(/class="pubspark"/g)||[]).length,3)
+ assert.equal((ROOT.innerHTML.match(/class="pubsymbol"/g)||[]).length,6)
+ assert.equal(sceneChoices.length,studyPaths.length)
+ assert.equal(new Set(studyPaths.map((_,i)=>lessonIcon(i))).size,studyPaths.length)
+ for(const k of keys.flat())assert.match(metricIcon(k),/^<svg class="ls-icon"/)
  assert.equal(assetsMissing(),false)
  function assetsMissing(){return keys.flat().some(k=>!D[k])}
  assert.equal(Object.keys(EV[0].data).sort().join(','),'DGS10,VIXCLS')
@@ -51,6 +58,18 @@ function check(){
  for(const [i,c] of studyPaths.entries()){
    route('course:'+i);verify()
    assert(ROOT.innerHTML.includes(c.title))
+   assert.equal(learning.demo,0)
+   assert.match(ROOT.innerHTML,/class="ls-art"/)
+   const views=new Set()
+   for(const [j,choice] of sceneChoices[i][1].entries()){
+     route('demo:'+j);verify()
+     assert.equal(learning.demo,j)
+     assert(ROOT.innerHTML.includes('aria-pressed="true">'+choice+'</button>'))
+     views.add(lessonLab(i))
+   }
+   assert.equal(views.size,sceneChoices[i][1].length)
+   route('demo:999');assert.equal(learning.demo,views.size-1)
+   const savedDemo=learning.demo
    for(const [key] of c.steps)if(key)assert.ok(D[key])
    assert(ROOT.innerHTML.includes('基础词速查'))
    assert(!ROOT.innerHTML.includes(c.answer))
@@ -61,8 +80,18 @@ function check(){
    assert(ROOT.innerHTML.includes(c.answer))
    const id=c.steps[0][0]
    route('learn:'+id);route('return')
+   assert.equal(learning.demo,savedDemo)
    assert(ROOT.innerHTML.includes(c.answer))
  }
+ assert.match(lessonExample(0,1)[0],/无上年值/)
+ assert.equal(lessonExample(1,1)[2],'0.72 元')
+ assert.equal(lessonExample(2,1)[2],'恰好持平')
+ assert.equal(lessonExample(3,1)[2],'4 元')
+ assert.equal(lessonExample(5,0)[2],'95 亿元')
+ assert.equal(lessonExample(5,1)[2],'110 亿元')
+ assert.equal(lessonExample(6,0)[2],'−2.08%')
+ assert.equal(lessonExample(6,1)[2],'+4.04%')
+ assert.equal(lessonExample(8,2)[2],'−5.66%')
  route('school:index');verify()
  assert.equal(learnMatches().length,76)
  for(const [i,groupKeys] of keys.entries()){route('shelf:'+i);assert.equal(learnMatches().length,groupKeys.length)}

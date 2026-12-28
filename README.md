@@ -8,9 +8,10 @@
 
 ## 金融课堂
 
-- [9 节情景课](https://axekevin.github.io/macro-barbell-terminal/#learn)从物价、利率和企业订单讲到红利、风险与跨境 ETF。每节有可跳转的指标、基础词、反例和自测。例题数字均为假设，政策事件单独链接。
+- [9 节情景课](https://axekevin.github.io/macro-barbell-terminal/#learn)从物价、利率和企业订单讲到红利、风险与跨境 ETF。每节配有插画、可切换的互动图解、分步讲解、可跳转的指标、基础词、反例和自测。例题数字均为假设，政策事件单独链接。
 - [指标词典](https://axekevin.github.io/macro-barbell-terminal/#learn/index)覆盖 76 个看板指标和 18 个基础概念。按名称、代码或别名检索，点击指标可查看解释、传导路径和两个关联指标。公开直达地址可用 `#learn/2` 或 `#learn/DFII10`。
 - 在主页、图谱、情景课关联图和事件图上悬停或触摸可读取就近真实观测。主图支持左右键及 Home、End、Esc。前值指当前图中前一条观测，遇到休市或缺数不补值。单期快照不绘制走势。
+- 课堂图解和图标分别由 `web/lesson-scenes.js` 和 `web/lesson-icons.js` 渲染。九幅插画共用一张按课程顺序排列的 3 × 3 透明图集 `web/classroom.webp`，构建时嵌入 HTML，无需外部资源。动画遵循系统的减少动态效果设置。
 - 更换序列或口径时同步复核 `web/learn_*.json` 和 `web/learn.js`。构建时核对指标覆盖及关联项，发布测试逐项检查跳转、读数区、词典与自测。教学解释不会随行情变化自动改写。
 
 ## 数据与时效

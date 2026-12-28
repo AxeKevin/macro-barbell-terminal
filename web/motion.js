@@ -55,6 +55,8 @@ function createDeskMotion(root) {
      if(!next.hasAttribute(name)&&!(toggle&&name==='open'))node.removeAttribute(name)
    }
    for(const {name,value} of next.attributes){
+     // Keep the reader's open/closed steps when switching examples or answering.
+     if(toggle&&name==='open'&&node.closest('.ls-thread'))continue
      if(node.getAttribute(name)!==value)node.setAttribute(name,value)
    }
    // Update live control properties as well as default attributes: browsers

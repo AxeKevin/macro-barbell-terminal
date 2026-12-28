@@ -1,0 +1,142 @@
+/* All classroom scenes use one embedded sprite. The page also works offline. */
+#jbdesk .ls-icon{width:20px;height:20px;display:block;flex:none;pointer-events:none}
+#jbdesk :is(.ls-named,.ls-counter b,.ls-quiz){display:flex;gap:8px;align-items:center}
+#jbdesk .ls-quiz,#jbdesk .ls-named .ls-icon,#jbdesk .ls-jump .ls-icon{color:var(--accent)}
+#jbdesk .ls-named .ls-icon{width:1.65em;height:1.65em;background:var(--soft);padding:.27em;border-radius:.45em}
+#jbdesk .ls-card .ls-named{margin:2px 0}
+#jbdesk .ls-hero{
+ position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:center;gap:11px;
+ grid-template-columns:minmax(0,1fr) clamp(150px,18cqw,200px);column-gap:14px;
+ margin:0 calc(-1 * var(--sp));padding:var(--sp);border-radius:12px 12px 0 0;color:#f5fff9;
+ background:radial-gradient(ellipse at 86% 14%,#337b67,transparent 50%),linear-gradient(118deg,#0e3239,#115349)
+}
+#jbdesk .ls-kicker{display:flex;align-items:center;gap:12px;color:#adebce;font-size:13px;font-weight:550;letter-spacing:.06em}
+#jbdesk .ls-kicker b{color:#f4db9f;display:flex;align-items:center;gap:12px}
+#jbdesk .ls-kicker b:after{content:"";width:22px;height:1px;background:#bfe1d466}
+#jbdesk .ls-hero h2{font-size:clamp(22px,2.6cqw,28px);line-height:1.38;letter-spacing:-.025em;text-wrap:pretty}
+#jbdesk .ls-hero h2 span{display:inline-block;max-width:100%;text-wrap:balance}
+#jbdesk .ls-hero p{color:#d8ebe5;text-wrap:pretty}
+#jbdesk .ls-art{grid-area:1/2/4/3;align-self:center;position:relative;aspect-ratio:1;margin:-14px 0;pointer-events:none}
+#jbdesk .ls-art span{position:absolute;inset:3%;background-image:url(data:image/webp;base64,__CLASSROOM_WEBP__);background-size:300% 300%;background-repeat:no-repeat;filter:drop-shadow(0 11px 7px #041e2440)}
+#jbdesk .ls-art:before,#jbdesk .ls-art:after{content:"";position:absolute;inset:7% -28%;border:1px solid #d2fff325;transform:rotate(-23deg);border-radius:50%}
+#jbdesk .ls-art:after{inset:17% -50%;transform:rotate(29deg)}
+#jbdesk .ls-art i:before,#jbdesk .ls-art i:after{content:"";position:absolute;width:12px;height:16px;top:20%;left:-7%;background:#ffe4a9;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%)}
+#jbdesk .ls-art i:after{left:97%;top:68%;width:8px;height:11px}
+#jbdesk .ls-steps h3{margin-bottom:14px}
+#jbdesk .ls-thread li{display:flex;align-items:flex-start;gap:10px}
+#jbdesk .ls-thread details{flex:1}
+#jbdesk .ls-thread summary{font-size:15px;color:var(--ink);font-weight:600;line-height:1.5;padding:5px 0;list-style:none}
+#jbdesk .ls-thread summary::-webkit-details-marker{display:none}
+#jbdesk .ls-thread summary:after{content:"";display:inline-block;vertical-align:4px;margin-left:9px;width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#jbdesk .ls-thread details[open] summary:after{transform:rotate(225deg);vertical-align:0}
+#jbdesk .ls-thread p{font-size:14px;color:var(--sub);padding-top:2px}
+#jbdesk .ls-thread button{max-width:36%;flex:none}
+#jbdesk .sc-demo{--cool:light-dark(#87b9af,#528b85);--active:light-dark(#087e6a,#7adfc1);--orange:light-dark(#d98238,#edac69);padding-bottom:18px;border-bottom:1px solid var(--line)}
+#jbdesk .sc-top h3{font-size:17px;margin-top:2px}
+#jbdesk .sc-top small{color:var(--sub)}
+#jbdesk .sc-options{display:inline-flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px;flex-wrap:wrap}
+#jbdesk .sc-options button{padding:7px 14px;font-size:14px;color:var(--sub);min-height:36px;border-radius:7px;font-weight:550}
+#jbdesk .sc-options .sel{background:var(--accent);color:var(--paper);box-shadow:0 2px 5px #0a323121}
+#jbdesk .sc-view{display:grid;grid-template-columns:1.28fr 1fr;align-items:center;gap:clamp(18px,3cqw,34px);margin-top:14px}
+#jbdesk .sc-answer{padding:16px 18px;background:linear-gradient(128deg,var(--soft),color-mix(in srgb,var(--soft) 35%,var(--paper)));border-radius:12px}
+#jbdesk .sc-answer small{font-size:13px}
+#jbdesk .sc-answer strong{display:block;font-size:clamp(23px,2.7cqw,30px);color:var(--accent);line-height:1.4;letter-spacing:-.02em;margin:2px 0 5px}
+#jbdesk .sc-answer p{font-size:14px;line-height:1.7}
+#jbdesk .sc-drawing{align-self:stretch;display:grid;align-items:center;min-height:145px}
+#jbdesk .sc-bars,#jbdesk .sc-ledger{display:flex;height:100%;gap:6px;position:relative;text-align:center}
+#jbdesk .sc-bars:before,#jbdesk .sc-ledger:before{position:absolute;content:"";bottom:26px;width:100%;height:1px;background:var(--line);box-shadow:0 -46px 0 color-mix(in srgb,var(--line) 50%,transparent),0 -92px 0 color-mix(in srgb,var(--line) 50%,transparent)}
+#jbdesk .sc-col{display:flex;flex-direction:column;flex:1}
+#jbdesk .sc-pillar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;padding-top:27px;position:relative}
+#jbdesk .sc-pillar b,#jbdesk .sc-ledger b{font-size:14px;line-height:1.4;margin-bottom:4px;white-space:nowrap;flex:none}
+#jbdesk .sc-pillar i,#jbdesk .sc-ledger i{display:block;border-radius:7px 7px 0 0;width:min(68%,70px);background:var(--cool);flex:none;transform-origin:center bottom}
+#jbdesk .sc-col small{height:26px;padding-top:5px;white-space:nowrap}
+#jbdesk .sc-hot i{background:linear-gradient(160deg,var(--active),color-mix(in srgb,var(--active),var(--ink) 16%))}
+#jbdesk .sc-hot b{color:var(--accent)}
+#jbdesk .sc-ledger{gap:0;padding:29px 0 26px}
+#jbdesk .sc-ledger>div{position:relative;flex:1}
+#jbdesk .sc-ledger i{position:absolute;bottom:var(--start);height:var(--size);left:18%;width:64%;background:var(--active);font-style:normal}
+#jbdesk .sc-ledger b{position:absolute;left:0;right:0;bottom:100%}
+#jbdesk .sc-ledger small{position:absolute;top:calc(100% + 5px);left:0;right:0}
+#jbdesk .sc-ledger>div:nth-child(1) i{background:var(--cool)}
+#jbdesk .sc-ledger>div:is(:nth-child(2),:nth-child(3)) i{border-radius:4px}
+#jbdesk .sc-ledger>div:nth-child(3) i{background:var(--orange);transform-origin:top}
+#jbdesk .sc-ledger>div:not(:last-child) i:after{content:"";position:absolute;width:58%;left:100%;top:0;border-top:1px dashed var(--sub)}
+#jbdesk .sc-ledger>div:nth-child(3) i:after{top:100%}
+#jbdesk .sc-ruler{padding:0 8px 24px}
+#jbdesk .sc-scale{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:13px}
+#jbdesk .sc-rail{position:relative;margin:9px 0 5px;height:14px;border-radius:7px;background:linear-gradient(to right,var(--orange) 49.7%,var(--ink) 49.7% 50.3%,var(--cool) 50.3%)}
+#jbdesk .sc-rail i{display:grid;justify-content:center;position:absolute;top:-5px;width:5px;height:24px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 2px var(--paper);transform:translateX(-50%);font-style:normal}
+#jbdesk .sc-rail b{margin-top:27px;font-size:22px;width:max-content;white-space:nowrap}
+#jbdesk .sc-wave{text-align:center;color:var(--active)}
+#jbdesk .sc-wave svg{display:block;width:100%;height:116px}
+#jbdesk .sc-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
+#jbdesk .sc-flow>div{display:grid;justify-items:center;position:relative;gap:2px}
+#jbdesk .sc-flow>div+div:before{content:"→";position:absolute;left:-13px;top:11px;color:var(--sub)}
+#jbdesk .sc-flow .ls-icon{width:46px;height:46px;border-radius:14px;padding:9px;margin-bottom:8px;color:var(--accent);background:var(--soft)}
+#jbdesk .sc-flow>div:first-child .ls-icon{color:var(--warm);background:var(--ws)}
+#jbdesk .sc-flow b{font-size:15px}
+@container (max-width:990px){
+ #jbdesk .sc-view{gap:16px;grid-template-columns:1.1fr 1fr}
+ #jbdesk .sc-answer{padding:12px}
+ #jbdesk .sc-flow{gap:8px}
+ #jbdesk .sc-flow b{font-size:13px}
+}
+@container (min-width:801px) and (max-width:990px){
+ #jbdesk .ls-rail{--rail-offset:130px}
+}
+@container (min-width:801px){
+ #jbdesk .ls-rail{position:sticky;top:var(--rail-offset,98px)}
+}
+@media(max-height:660px){#jbdesk .ls-rail{position:static}}
+@container (max-width:800px){
+ #jbdesk .ls-art{margin:-8px 0}
+ #jbdesk .ls-jump{padding:6px 8px}
+}
+@container (max-width:650px){
+ #jbdesk .ls-hero{grid-template-columns:minmax(0,1fr) 27%;gap:9px;padding-block:19px}
+ #jbdesk .ls-hero p{grid-column:1/-1;font-size:14px;line-height:1.65}
+ #jbdesk .ls-art{grid-row:1/3;margin:0 -5px 0 0}
+ #jbdesk .ls-kicker{font-size:12px;gap:7px}
+ #jbdesk .ls-kicker b,#jbdesk .ls-kicker b:after{gap:7px}
+ #jbdesk .ls-kicker b:after{width:13px}
+ #jbdesk .ls-hero h2{font-size:clamp(17px,5.35cqw,23px)}
+ #jbdesk .sc-view{grid-template-columns:1fr;gap:12px}
+ #jbdesk .sc-drawing{min-height:0;height:133px}
+ #jbdesk .sc-answer{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+ #jbdesk .sc-answer strong{font-size:22px;margin:0}
+ #jbdesk .sc-answer p{width:100%;font-size:13px}
+ #jbdesk .sc-options{gap:3px}
+ #jbdesk .sc-options button{padding:6px 11px;font-size:13px}
+ #jbdesk .ls-jump{min-height:34px}
+ #jbdesk .sc-top h3{font-size:16px}
+ #jbdesk .sc-flow b{font-size:14px}
+ #jbdesk .ls-thread summary{font-size:14px}
+ #jbdesk .ls-thread li{display:block}
+ #jbdesk .sc-flow small{font-size:11px}
+ #jbdesk .ls-thread button{max-width:100%;margin-top:5px}
+ #jbdesk .ls-jump small{display:none}
+ #jbdesk .ls-jump .ls-icon{width:17px;height:17px}
+ #jbdesk .ls-jump{font-size:12px;white-space:nowrap;justify-content:center;gap:4px;padding:6px 0}
+}
+@container(max-width:370px){
+ #jbdesk .sc-col small{font-size:11px}
+ #jbdesk .ls-jump{font-size:11px;gap:2px;letter-spacing:-.035em}
+ #jbdesk .ls-jump .ls-icon{width:15px;height:15px}
+ #jbdesk .sc-pillar b{font-size:12px}
+}
+@media (pointer:coarse){
+ #jbdesk .sc-options button{min-height:40px}
+ #jbdesk .ls-jump{min-height:39px}
+}
+@media (prefers-reduced-motion:no-preference){
+ @keyframes scIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+ @keyframes scPop{0%{opacity:0;transform:translateY(14px) rotate(-7deg) scale(.9)}68%{opacity:1;transform:translateY(-3px) rotate(2deg)}100%{opacity:1;transform:none}}
+ @keyframes scGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+ @keyframes scTrace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ #jbdesk .ls-art span{animation:scPop .72s ease-out both}
+ #jbdesk .sc-col i,#jbdesk .sc-ledger i{animation:scGrow .5s calc(.08s * var(--order)) cubic-bezier(.22,.72,.25,1) backwards;transition:height .42s ease,bottom .42s ease}
+ #jbdesk .sc-flow>div,#jbdesk .ls-chain li{animation:scIn .42s calc(.12s * var(--order)) ease-out backwards}
+ #jbdesk .sc-rail i{transition:left .35s ease}
+ #jbdesk .sc-wave polyline{stroke-dasharray:1;animation:scTrace .95s ease both}
+ #jbdesk .ls-thread details[open] p{animation:scIn .25s ease-out both}
+}

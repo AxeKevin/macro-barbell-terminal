@@ -3,13 +3,19 @@
 #jbdesk .hero .pubname{font-size:13px;font-weight:550;color:#dbf5ed}
 #jbdesk .hero .publine{display:grid;gap:6px}
 #jbdesk .hero .pubchart{max-width:480px;width:100%;justify-self:center}
+#jbdesk .hero .pubreview,#jbdesk .hero .publearn{display:inline-flex;gap:6px;align-items:center}
+#jbdesk .hero .publearn{color:#baf4dd;gap:5px}
+#jbdesk .publearn .pubglyph{width:15px;height:15px}
 #jbdesk .pubstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 #jbdesk .pubstat{display:grid;gap:4px;align-content:start;border-left:2px solid var(--line);padding:2px 14px}
-#jbdesk .pubstat b{font-size:21px;letter-spacing:-.02em;line-height:1.45}
+#jbdesk .pubreading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#jbdesk .pubreading>b{font-size:21px;letter-spacing:-.02em;line-height:1.45;flex:none}
+#jbdesk .pubspark{width:45%;max-width:126px}
+#jbdesk .pubspark .plt{height:34px}
 #jbdesk .pubstat small{display:block}
 #jbdesk .pubstat button{text-align:left;padding:0;font-size:13px;color:var(--accent);font-weight:550}
 #jbdesk .pubpanel{display:flex;flex-direction:column;gap:10px}
-#jbdesk .pubpanel p{flex:1}
+#jbdesk .pubpanel p{flex:1;color:var(--sub)}
 #jbdesk .pubpanel .sml{display:block}
 #jbdesk .pubtrail{border-top:1px solid var(--line);padding-top:9px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #jbdesk .pubtrail button{font-size:13px;color:var(--accent);padding:4px 0;text-align:left}
@@ -23,7 +29,16 @@
 #jbdesk .pubstats .bad{color:var(--warm)}
 #jbdesk .pubhealth summary{font-size:15px}
 #jbdesk .pubhealth[open]>summary{margin-bottom:8px}
-#jbdesk .pubpanel h3{font-size:17px}
+#jbdesk .pubpanel h3{font-size:17px;display:flex;align-items:center;gap:9px}
+#jbdesk .pubsymbol{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--accent);background:color-mix(in srgb,currentColor 11%,var(--paper))}
+#jbdesk .pubsymbol[data-theme="GOLD"]{color:light-dark(#996609,#f9c960)}
+#jbdesk .pubsymbol:is([data-theme="000688_RET1M"],[data-theme="SP500"]){color:light-dark(#445eaa,#a3baff)}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes pubDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ #jbdesk .pubreview path{stroke-dasharray:1;animation:pubDraw .58s ease-out}
+ #jbdesk .publearn .pubglyph{transition:transform .18s ease}
+ #jbdesk .publearn:is(:hover,:focus-visible) .pubglyph{transform:translateY(-2px) rotate(-7deg)}
+}
 @container(max-width:800px){
  #jbdesk .hero .tabmini{padding:6px 5px}
  #jbdesk .pubstamp{font-size:11px}
@@ -31,8 +46,10 @@
 }
 @container(max-width:625px){
  #jbdesk .pubstats{grid-template-columns:1fr;gap:11px}
- #jbdesk .pubstat{grid-template-columns:1.15fr 1fr;gap:2px 6px;padding:2px 8px}
- #jbdesk .pubstat b{font-size:17px;text-align:right}
+ #jbdesk .pubstat{grid-template-columns:minmax(0,1fr) 38%;gap:2px 8px;padding:2px 8px}
+ #jbdesk .pubreading{display:contents}
+ #jbdesk .pubreading>b{grid-column:1;font-size:19px}
+ #jbdesk .pubspark{grid-column:2;grid-row:1/3;justify-self:end;align-self:center;width:100%}
  #jbdesk .pubstat small{grid-column:1/-1}
  #jbdesk .pubpanel h3{font-size:16px}
  #jbdesk .pubtrail{gap:1px 16px}

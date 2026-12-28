@@ -15,19 +15,30 @@ let chosen=charts.find(x=>fresh(x[0]))?.[0]||'CN10Y'
 const linkMetric=(k,name)=>button('metric:'+k,'<span title="'+learnTip(k)+'">'+esc(name)+' ›</span>')
 const unavailable=k=>D[k].restricted?'仅来源链接':D[k].error?'采集异常':fresh(k)?'':'时效待复核'
 const labelDate=k=>dt(k)+(unavailable(k)?' · '+unavailable(k):'')
+const pubGlyphs={
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+ pulse:'M2 12h5l3-8 4 16 3-8h5',
+ book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6v14'
+}
+const pubGlyph=name=>'<svg class="pubglyph" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="'+pubGlyphs[name]+'"/></svg>'
 const dayLine=()=>'<div class="pubtime"><p>生成时间 '+esc(RUN.generated)+'（北京时间）　·　版本 '+esc(RUN.version)+'</p><p>数据源为政府部门、交易所、指数机构与官方数据库。FRED 等平台收录的第三方数据在指标详情标明原始提供方。仅供研究，市场快照不代表实时交易价格。</p></div>'
 function publicHero(){
  const vx=fresh('VIXCLS'), title=vx?(v('VIXCLS')>=30?'高波动，先复核':'按周复核'):'波动数据待更新'
  const body=!vx?'先复核最新的 VIX 观测，避免根据旧值判断恐慌程度。':v('VIXCLS')>=30?'美股预期波动上升。先检查信用压力和风险预算，单点高波动无法确认底部。':'波动率未触发观察条件，维持按周复核，不据此增加交易频率。'
  const k=chosen
  const useRun=reportAge===0&&RUN.signal&&RUN.watch, sub=useRun?esc(RUN.signal):title
- return '<section class="hero"><div class="pile"><div class="caps">每周复核　 /　美股预期波动</div><h1>'+sub+'</h1><p>'+(useRun?esc(RUN.watch):body)+'</p><small>VIX 反映标普 500 的预期波动，A 股还要核对国内信用和企业盈利。</small><div class="flex">'+button('page:1','查看市场图谱 →','cta')+button('page:3','试算调仓')+'</div></div><div class="publine pubchart"><div class="filter">'+charts.map(([id,t])=>button('focus:'+id,t,'tabmini',k===id)).join('')+'</div><div class="between"><span class="chartnum">'+show(k)+'</span><small>'+labelDate(k)+'</small></div>'+chart(s(k).slice(-60),{key:k,dark:true,label:D[k].name})+'<div class="between"><small>最近 '+Math.min(s(k).length,60)+' 个观测值</small>'+'<div class="flex">'+button('learn:'+k,'读懂指标 ›','tabmini')+button('metric:'+k,'查看原值 ›','tabmini')+'</div>'+'</div></div></section>'
+ return '<section class="hero"><div class="pile"><div class="caps pubreview">'+pubGlyph(vx?'pulse':'clock')+'每周复核　 /　美股预期波动</div><h1>'+sub+'</h1><p>'+(useRun?esc(RUN.watch):body)+'</p><small>VIX 反映标普 500 的预期波动，A 股还要核对国内信用和企业盈利。</small><div class="flex">'+button('page:1','查看市场图谱 →','cta')+button('page:3','试算调仓')+'</div></div><div class="publine pubchart"><div class="filter">'+charts.map(([id,t])=>button('focus:'+id,t,'tabmini',k===id)).join('')+'</div><div class="between"><span class="chartnum">'+show(k)+'</span><small>'+labelDate(k)+'</small></div>'+chart(s(k).slice(-60),{key:k,dark:true,label:D[k].name})+'<div class="between"><small>最近 '+Math.min(s(k).length,60)+' 个观测值</small>'+'<div class="flex">'+button('learn:'+k,pubGlyph('book')+'读懂指标 ›','tabmini publearn')+button('metric:'+k,'查看原值 ›','tabmini')+'</div>'+'</div></div></section>'
 }
 function publicCard(name,value,status,note,links){
- return '<article class="box pubpanel"><div class="between"><h3>'+name+'</h3>'+flag(status,!value)+'</div><div class="n">'+(value||'数据待核对')+'</div><p>'+note+'</p><div class="pubtrail">'+links.map(([k,title])=>linkMetric(k,title)).join('')+'</div></article>'
+ const key=links[0][0]
+ return '<article class="box pubpanel"><div class="between"><h3><span class="pubsymbol" data-theme="'+key+'">'+metricIcon(key)+'</span>'+name+'</h3>'+flag(status,!value)+'</div><div class="n">'+(value||'数据待核对')+'</div><p>'+note+'</p><div class="pubtrail">'+links.map(([k,title])=>linkMetric(k,title)).join('')+'</div></article>'
 }
 function publicSignals(){
- const stat=(k,t)=>'<div class="pubstat">'+linkMetric(k,t)+'<b>'+show(k)+'</b><small class="'+(fresh(k)?'':'bad')+'">'+labelDate(k)+'</small></div>'
+ const stat=(k,t)=>{
+   const pts=s(k).slice(-20)
+   const spark=pts.length>1?'<span class="pubspark" role="img" aria-label="'+esc(t+'近 '+pts.length+' 期，从 '+show(k,pts[0][1])+' 到 '+show(k))+'">'+chart(pts,{key:k,mini:true})+'</span>':''
+   return '<div class="pubstat">'+linkMetric(k,t)+'<div class="pubreading"><b>'+show(k)+'</b>'+spark+'</div><small class="'+(fresh(k)?'':'bad')+'">'+labelDate(k)+'</small></div>'
+ }
  const macro=fresh('CN10Y','VIXCLS','DFII10')
  return '<div class="box pile"><div class="between"><h2>利率与市场情绪</h2>'+flag(macro?'查看各自观测日':'部分数据待复核',!macro)+'</div><div class="pubstats">'+stat('VIXCLS','预期波动 VIX')+stat('DFII10','美国 10 年实际利率')+stat('CN10Y','中债 10 年收益率')+'</div><details><summary>什么情况值得额外关注？</summary><p class="publegend">VIX 达到 30 仅触发高波动观察。利率变化还会影响资产估值。若美国实际利率上行，国内订单与信用扩张可能减弱对 A 股成长股的压力。两国收益率口径不同，不在这里直接相减。高收益债利差和标普指数可在原网站独立核对。上述示例未做策略回测，不能替代风险预算。</p><div class="pubtrail">'+linkMetric('BAMLH0A0HYM2','美国高收益债利差')+linkMetric('SP500','标普 500')+'</div></details></div>'
 }
