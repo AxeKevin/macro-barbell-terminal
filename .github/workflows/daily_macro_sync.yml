@@ -1,8 +1,8 @@
 name: Macro daily refresh and Pages
 on:
   schedule:
-    # Asia/Shanghai 07:35 and 18:35
-    - cron: '35 10,23 * * *'
+    # Asia/Shanghai 18:35 once daily
+    - cron: '35 10 * * *'
   workflow_dispatch:
   push:
     branches: [main]

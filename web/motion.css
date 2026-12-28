@@ -1,0 +1,76 @@
+/* Shared interaction layer. Keep the application shell stable between views. */
+#jbdesk .jbhead{position:sticky;top:0;z-index:8;box-shadow:0 4px 9px -7px rgb(16 47 54 / .14)}
+#jbdesk .inner{overflow-anchor:none;grid-template-columns:minmax(0,1fr)}
+#jbdesk .inner :is(input,select,label){min-width:0;max-width:100%}
+#jbdesk .inner :is(h1,h2,[tabindex="-1"]):focus:not(:focus-visible){outline:none}
+#jbdesk .inner :is(h1,h2,[tabindex="-1"]):focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+#jbdesk :is(a,summary,button,input,select,[tabindex]){scroll-margin-top:102px;scroll-margin-bottom:16px}
+#jbdesk .jbAnnounce{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
+#jbdesk .jbReturn{justify-self:start;display:inline-flex;align-items:center;padding:7px 10px;color:var(--accent);font-size:13px}
+#jbdesk button,#jbdesk a,#jbdesk summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#jbdesk select{cursor:pointer}
+#jbdesk .jdnav{gap:2px}
+#jbdesk .jdnav button{white-space:nowrap;font-size:14px;font-weight:500;padding:8px 10px}
+#jbdesk .jdnav button[aria-current="page"]{font-weight:600}
+#jbdesk .filter button{font-weight:500}
+#jbdesk .filter .sel{font-weight:500}
+#jbdesk button:hover{filter:none;text-decoration:none}
+#jbdesk .filter,#jbdesk .jdnav{align-items:center}
+#jbdesk .slim:focus-visible,#jbdesk a:focus-visible,#jbdesk summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#jbdesk .jbhead,#jbdesk .jdnav{isolation:isolate}
+@media (min-width:720px) and (min-height:540px){html:has(#jbdesk){scrollbar-gutter:stable}}
+@media (hover:hover) and (pointer:fine){
+ #jbdesk :is(.item,.pos,.slim,.jdnav button,.filter button):not(.sel):hover{background:color-mix(in srgb,var(--soft),var(--paper) 40%);color:var(--accent)}
+ #jbdesk .hero button:not(.cta):not(.sel):hover{background:#31575b}
+ #jbdesk .item:hover,#jbdesk .pos:hover{box-shadow:inset 3px 0 0 var(--accent)}
+ #jbdesk :is(.item,.pos){padding-inline:9px;border-radius:6px}
+ #jbdesk .hero .cta:hover{background:#d5f9de}
+ #jbdesk :is(.pubtrail button,.pubstat button,.tile button,.jbReturn,summary):hover{text-decoration:underline;text-underline-offset:3px}
+}
+@media (pointer:coarse){
+ #jbdesk .inner :is(input,select){font-size:16px}
+ #jbdesk .jdnav button,#jbdesk .filter button,#jbdesk .pubstat button,#jbdesk .pubtrail button,#jbdesk button,#jbdesk summary{min-height:44px}
+ #jbdesk summary{padding-block:10px}
+ #jbdesk .item a,#jbdesk .between a{padding-block:9px}
+ #jbdesk button:active{background:var(--soft);color:var(--accent)}
+}
+@container(max-width:910px){
+ #jbdesk .jbhead{gap:6px;padding:9px var(--pad) 7px}
+ #jbdesk .jdnav{order:3;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ #jbdesk .jdnav button{width:100%;padding:9px 0;font-size:14px}
+ #jbdesk :is(a,summary,button,input,select,[tabindex]){scroll-margin-top:122px}
+}
+@container(max-width:480px){
+ #jbdesk .jdnav{gap:2px}
+ #jbdesk .jdnav button{font-size:clamp(12px,3.32cqw,14px);letter-spacing:0;padding-inline:0}
+ #jbdesk .jbhead{gap:5px;padding:8px var(--pad) 5px}
+ #jbdesk .jdnav button[aria-current="page"]{font-weight:600}
+ #jbdesk .filter button{font-size:13px}
+}
+@container(max-width:325px){
+ #jbdesk .jdnav{gap:1px}
+ #jbdesk .jdnav button{font-size:11.5px}
+}
+@container(max-width:290px){
+ #jbdesk .jdnav{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:455px){#jbdesk .jbhead{position:relative}}
+@media(prefers-reduced-motion:no-preference){
+ #jbdesk :is(button,a,summary,input,select){transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .14s ease}
+ #jbdesk button:active{transform:translateY(1px)}
+ #jbdesk .jbhead{view-transition-name:jb-navigation}
+ html:has(#jbdesk)::view-transition,
+ html:has(#jbdesk)::view-transition-group(*),
+ html:has(#jbdesk)::view-transition-image-pair(*),
+ html:has(#jbdesk)::view-transition-old(*),
+ html:has(#jbdesk)::view-transition-new(*){pointer-events:none}
+ @keyframes jbDeskIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes jbDeskOut{from{opacity:1}to{opacity:0}}
+ html:has(#jbdesk)::view-transition-old(root){animation:jbDeskOut .20s ease-out both;mix-blend-mode:plus-lighter}
+ html:has(#jbdesk)::view-transition-new(root){animation:jbDeskIn .20s ease-out both;mix-blend-mode:plus-lighter}
+ html:has(#jbdesk)::view-transition-group(root),html:has(#jbdesk)::view-transition-group(jb-navigation){animation-duration:.20s}
+ html:has(#jbdesk)::view-transition-old(jb-navigation),html:has(#jbdesk)::view-transition-new(jb-navigation){animation-duration:.15s}
+}
+@media(prefers-reduced-motion:reduce){
+ #jbdesk *,#jbdesk *::before,#jbdesk *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

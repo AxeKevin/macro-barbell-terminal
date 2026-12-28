@@ -1,7 +1,7 @@
 const ROOT=document.getElementById('jbdesk'), $=q=>ROOT.querySelector(q), E=createEngine(D,DAY), {v,date,s,age,tail,num,usable,check,plan}=E
 const groups=['利率与汇率','通胀与就业','中国经济','指数估值','资金与持仓','跨资产']
 const keys=[['DFEDTARU','DGS10','DGS2','T10Y2Y','DFII10','CN10Y','CN30Y','CNLPR1','CNLPR5','DEXCHUS','DEXJPUS','DTWEXBGS','IORB','SOFR'],['PCEPILFE','CPIAUCNS','PPIFID','PAYEMS','UNRATE','SAHMREALTIME','ICSA'],['CNPMI','CNORDER','CNM1','CNM2','CNTSF','CNCPI','CNPPI','CNUNRATE'],Object.keys(D).filter(k=>/^(H30269|000300|000688|931743|980092)_/.test(k)),['SSE_BAL','SSE_BUY','SSE_REPAY','WALCL','COT_ES','COT_GOLD','COT_OIL','COT_SOY','COT_CU','COT_BTC'],['SP500','VIXCLS','BAMLH0A0HYM2','GOLD','CBBTCUSD','DCOILWTICO','PSOYBUSDM','PCOPPUSDM']]
-let page=0,asset=1,mode=0,group=0,metric='DFII10',eventIdx=0,eventK='DGS10'
+let page=0,asset=1,mode=0,group=0,metric='DFII10',eventIdx=0,eventK=EV[0]?.data?.DGS10?'DGS10':'SP500'
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const fmt=(x,d=2)=>num(x)?x.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}):'—', sign=(x,d=2)=>num(x)?(x>0?'+':'')+fmt(x,d):'—'
 const precision=k=>['CN10Y','CN30Y','DEXCHUS','DTWEXBGS'].includes(k)?4:['PAYEMS','WALCL','ICSA'].includes(k)||k.startsWith('COT_')?0:2
@@ -13,50 +13,212 @@ const flag=(x,w=false)=>'<span class="flag'+(w?' warn':'')+'">'+x+'</span>'
 const row=(x,y,z)=>'<div class="act"><strong>'+x+'</strong><strong>'+y+'</strong><span>'+z+'</span></div>'
 const source=k=>link(D[k].url,D[k].source)+(D[k].releases?.[date(k)]?'　'+link(D[k].releases[date(k)][1],D[k].releases[date(k)][0]+' 发布'):'')
 const isStep=k=>['DFEDTARU','CNLPR1','CNLPR5','IORB'].includes(k)
+const mkStamp=(day,monthly)=>monthly?day.slice(0,7):day
+const mkRaw=(y,unit)=>String(y).replace(/^(\-?\d+)/,n=>n.replace(/\B(?=(\d{3})+(?!\d))/g,','))+(unit==='指数'?'':unit)
+const mkGap=(d0,d1,freq)=>{
+ if(freq==='M')return (Number(d1.slice(0,4))-Number(d0.slice(0,4)))*12+Number(d1.slice(5,7))-Number(d0.slice(5,7))>1
+ return Date.parse(d1)-Date.parse(d0)>864e5*(freq==='W'?10:7)
+}
 const chart=(p,opt={})=>{
- if(!p.length)return '<div class="fact sml">缺少可显示的观测值。</div>'
- if(p.length<2)return '<div class="fact sml">此项仅有一期观测，保留原值。</div>'
- const {mini=false,dark=false,mark='',marks=[],monthly=false,step=false,label='趋势'}=opt
- let W=mini?126:Math.max(260,Math.min(990,ROOT.clientWidth-(dark&&ROOT.clientWidth>625?Math.round(ROOT.clientWidth*.61):dark?66:68))),H=mini?34:dark?125:190
- let l=mini?2:6,r=mini?W-2:W-6,t=mini?4:21,b=mini?H-4:H-24,lo=Math.min(...p.map(x=>x[1])),hi=Math.max(...p.map(x=>x[1]))
- let X=d=>l+(r-l)*(Date.parse(d)-Date.parse(p[0][0]))/(Date.parse(p.at(-1)[0])-Date.parse(p[0][0])),Y=y=>hi===lo?(b+t)/2:b-(b-t)*(y-lo)/(hi-lo)
- let c=dark?'#9ae5bb':'var(--accent)',txt=dark?'#c3dfdf':'var(--sub)',gid='jbfill'+(++chart.seq)
- let line='',circles='',gap=false
- for(let i=0;i<p.length;i++){
- let [d,y]=p[i],x=X(d),a=Y(y),g=i>0&&Date.parse(d)-Date.parse(p[i-1][0])>864e5*(monthly?42:18);gap=gap||g
- if(step&&i>0&&!g)line+='H'+x.toFixed(2)
- line+=(i===0||g?'M':'L')+x.toFixed(2)+' '+a.toFixed(2)
- if(!mini&&(i===p.length-1||p.length<36))circles+='<circle data-tooltip="'+esc(d+' · '+fmt(y))+'" cx="'+x+'" cy="'+a+'" r="'+(i===p.length-1?3.5:2.3)+'" fill="'+c+'"/>'
- }
- let axis=(x,y,z,anc='start')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anc+'" fill="'+txt+'" font-size="11.5">'+z+'</text>'
- let stamp=d=>monthly?d.slice(0,7):d.slice(5).replace('-','/')
- let grid=mini?'':[t,(t+b)/2,b].map(y=>'<path d="M'+l+' '+y+'H'+r+'" stroke="'+txt+'" opacity=".18" />').join('')+axis(l,H-5,stamp(p[0][0]))+axis(r,H-5,stamp(p.at(-1)[0]),'end')+axis(l,12,'高 '+fmt(hi))+axis(r,12,'低 '+fmt(lo),'end')
- let marker=mark&&mark>=p[0][0]&&mark<=p.at(-1)[0]?'<line x1="'+X(mark)+'" x2="'+X(mark)+'" y1="'+t+'" y2="'+b+'" stroke="'+(dark?'#ffdf99':'var(--warm)')+'" stroke-dasharray="4 3"/>'+(X(mark)>55&&W-X(mark)>55?axis(X(mark),H-5,stamp(mark),'middle'):''):''
- marker+=marks.map(d=>'<line x1="'+X(d)+'" x2="'+X(d)+'" y1="'+t+'" y2="'+b+'" stroke="var(--warm)" stroke-dasharray="4 4" opacity=".85"/>').join('')
- let area=gap?'':'<path d="'+line+' L'+r+' '+b+' H'+l+'Z" fill="url(#'+gid+')"/>'
- return '<svg class="plt" aria-label="'+esc(label+'，从 '+p[0][0]+' 至 '+p.at(-1)[0]+'，最新 '+p.at(-1)[1])+'" role="img" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+c+'" stop-opacity=".22"/><stop offset="1" stop-color="'+c+'" stop-opacity=".01"/></linearGradient></defs>'+grid+area+marker+'<path fill="none" d="'+line+'" stroke-linejoin="round" stroke-linecap="round" stroke="'+c+'" stroke-width="'+(mini?1.6:2)+'"/>'+circles+'</svg>'
+ if(!p.length)return '<div class="fact sml">暂无可绘制的观测值。</div>'
+ if(p.length===1)return '<div class="fact sml">仅收录一期观测，暂不绘制趋势线。</div>'
+ const {mini=false,dark=false,mark='',marks=[],monthly=false,step=false,label='趋势',key=''}=opt
+ const z=D[key]||{},unit=z.unit||'',freq=z.freq||(monthly?'M':'D'),months=freq==='M'
+ const t0=Date.parse(p[0][0]),span=Date.parse(p.at(-1)[0])-t0
+ const ys=p.map(x=>x[1]),lo=Math.min(...ys),hi=Math.max(...ys)
+ const pos=d=>(Date.parse(d)-t0)/span,yPos=y=>lo===hi ? .5 :(hi-y)/(hi-lo)
+ const W=mini?126:1000,H=mini?34:180,margin=mini?3:0
+ const gid='jbfill'+(++chart.seq),c=dark?'#9ae5bb':'var(--accent)'
+ const commands=[],dots=[]
+ let gap=false
+ p.forEach(([d,y],i)=>{
+   const x=(margin+(W-2*margin)*pos(d)).toFixed(2),a=(margin+(H-2*margin)*yPos(y)).toFixed(2)
+   const g=i>0&&mkGap(p[i-1][0],d,freq)
+   if(g)gap=true
+   if(step&&i&&!g)commands.push('H'+x)
+   commands.push((!i||g?'M':'L')+x+' '+a)
+   if(g||(!mini&&(p.length<24||i+1<p.length&&mkGap(d,p[i+1][0],freq)))||(!i&&p.length>1&&mkGap(d,p[1][0],freq)))dots.push('M'+x+' '+a+'h.01')
+ })
+ const line=commands.join(''),area=gap?'':'<path d="'+line+' L'+(W-margin)+' '+H+' H'+margin+'Z" fill="url(#'+gid+')"/>'
+ const path=(d,width)=>'<path fill="none" d="'+d+'" stroke-linejoin="round" stroke-linecap="round" stroke="'+c+'" stroke-width="'+width+'" vector-effect="non-scaling-stroke"/>'
+ const svg='<svg class="plt" aria-hidden="true" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+c+'" stop-opacity=".18"/><stop offset="1" stop-color="'+c+'" stop-opacity=".015"/></linearGradient></defs>'+area+path(line,mini?1.5:2)+(dots.length?path(dots.join(''),mini?2:4):'')+'</svg>'
+ if(mini)return svg
+ const hints=[...new Set([mark,...marks].filter(d=>d>=p[0][0]&&d<=p.at(-1)[0]))]
+ const flags=hints.map(d=>'<span class="mk-dash" style="left:'+(100*pos(d))+'%"></span>').join('')
+ const initial=p.findIndex(([d])=>d===mark),i=initial<0?p.length-1:initial
+ const stamp=d=>mkStamp(d,months),value=mkRaw(p[i][1],unit),dateText=stamp(p[i][0])
+ const axis=y=>fmt(y,key?precision(key):2)
+ const labels=lo===hi?'<span>'+axis(hi)+'</span>':'<span>'+axis(hi)+'</span><span>'+axis(lo)+'</span>'
+ const data=esc(JSON.stringify({p,lo,hi,t0,span,months,unit}))
+ return '<div class="mk-plot'+(dark?' mk-dark':'')+'"><div class="mk-read"><span class="mk-stamp">'+dateText+'</span><b class="mk-val">'+esc(value)+'</b></div>'+
+ '<div class="mk-grid"><div class="mk-axis'+(lo===hi?' mk-flat':'')+'">'+labels+'</div>'+
+ '<div role="slider" tabindex="0" class="mk-slider" data-plot="'+data+'" aria-label="'+esc(label+'，左右键逐项查看')+'" aria-orientation="horizontal" aria-valuemin="1" aria-valuemax="'+p.length+'" aria-valuenow="'+(i+1)+'" aria-valuetext="'+esc(dateText+'　'+value)+'">'+
+ svg+flags+'<span class="mk-cross" style="left:'+(100*pos(p[i][0]))+'%"><i style="top:'+(100*yPos(p[i][1]))+'%"></i></span></div>'+
+ '<div class="mk-dates"><span>'+stamp(p[0][0])+'</span><span>'+stamp(p.at(-1)[0])+'</span></div></div>'+
+ (dark?'':'<small class="mk-tip">点选曲线、横向滑动或按 ← → 查看原值'+(gap?'。断线表示观测有间隔，不补值。':'')+'</small>')+'</div>'
 }
 chart.seq=0
+const mkData=new WeakMap()
+function mkSelect(el,x,command){
+ let obj=mkData.get(el)
+ if(!obj||obj.rev!==el.dataset.plot){obj=JSON.parse(el.dataset.plot);obj.rev=el.dataset.plot;mkData.set(el,obj)}
+ const {p,lo,hi,t0,span,months,unit}=obj
+ const last=p.length-1,at=Number(el.getAttribute('aria-valuenow'))-1
+ let i
+ if(command){
+   const keys={ArrowRight:at+1,ArrowUp:at+1,ArrowLeft:at-1,ArrowDown:at-1,Home:0,End:last,PageUp:at+10,PageDown:at-10}
+   if(!Object.prototype.hasOwnProperty.call(keys,command))return false
+   i=Math.max(0,Math.min(last,keys[command]))
+ }else{
+   const box=el.getBoundingClientRect()
+   if(!box.width)return false
+   const when=t0+Math.min(1,Math.max(0,(x-box.left)/box.width))*span
+   i=p.findIndex(pt=>Date.parse(pt[0])>=when)
+   if(i<0)i=last
+   if(i>0&&when-Date.parse(p[i-1][0])<Date.parse(p[i][0])-when)i--
+ }
+ if(i===at)return true
+ const [day,y]=p[i],stamp=mkStamp(day,months),value=mkRaw(y,unit)
+ const plot=el.closest('.mk-plot'),cross=el.querySelector('.mk-cross')
+ plot.querySelector('.mk-stamp').textContent=stamp
+ plot.querySelector('.mk-val').textContent=value
+ cross.style.left=(100*(Date.parse(day)-t0)/span)+'%'
+ cross.firstElementChild.style.top=(hi===lo?50:100*(hi-y)/(hi-lo))+'%'
+ el.setAttribute('aria-valuenow',String(i+1))
+ el.setAttribute('aria-valuetext',stamp+'　'+value)
+ return true
+}
+ROOT.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('.mk-slider')
+ if(!el||!e.isPrimary||e.button!==0)return
+ el.focus({preventScroll:true})
+ if(el.setPointerCapture&&el.hasPointerCapture?.(e.pointerId)===false)el.setPointerCapture(e.pointerId)
+ mkSelect(el,e.clientX)
+})
+ROOT.addEventListener('pointermove',e=>{
+ const el=e.target.closest('.mk-slider')
+ if(el&&e.isPrimary&&(e.pointerType==='mouse'||e.buttons))mkSelect(el,e.clientX)
+})
+ROOT.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.target.matches('.mk-slider')&&mkSelect(e.target,0,e.key)){e.preventDefault();e.stopPropagation()}
+})
 function diff(k,n=1){let p=tail(k,n+1);if(!num(p[1]))return '单期观测'
  let x=v(k)-p[1];const u=D[k].unit
  if(u==='%'||u==='个百分点')return sign(x)+' 个百分点'
  return sign(x,precision(k))+u}
 function summary(k){let a=D[k],p=s(k)
- return '<button class="item" data-go="metric:'+k+'"><span class="tight"><b>'+esc(a.name)+'</b><small>'+dt(k)+(usable(k)||a.restricted?'':' · 待更新')+'</small></span><span class="minich">'+(p.length>2?chart(p.slice(-40),{mini:true,step:isStep(k),monthly:a.freq==='M',label:a.name}):'<span class="chip">'+(a.restricted?'查看来源':p.length===2?'两期抽样':'单期快照')+'</span>')+'</span><span class="right tight"><span class="rowval">'+show(k)+'</span><small>查看依据 ›</small></span></button>'}
+ return '<button class="item" data-go="metric:'+k+'"><span class="tight"><b>'+esc(a.name)+'</b><small>'+dt(k)+(usable(k)||a.restricted?'':' · 待更新')+'</small></span><span class="minich">'+(p.length>2?chart(p.slice(-40),{mini:true,key:k,step:isStep(k),monthly:a.freq==='M',label:a.name}):'<span class="chip">'+(a.restricted?'查看来源':p.length===2?'两期抽样':'单期快照')+'</span>')+'</span><span class="right tight"><span class="rowval">'+show(k)+'</span><small>查看依据 ›</small></span></button>'}
 const ready=(...ks)=>ks.every(k=>usable(k))
+let mkQuery=''
+const mkNormalize=v=>v.toLowerCase().replace(/[\s·_－-]/g,'')
+const mkAliases={VIXCLS:'恐慌指数',DGS10:'美债十年10y',DGS2:'美债两年2y',DFII10:'美债实际利率tips',CN10Y:'中债十年',CN30Y:'中债三十年',PAYEMS:'非农就业nfp',CNTSF:'社会融资',CNORDER:'pmi订单',DEXCHUS:'人民币汇率usdcny',CBBTCUSD:'btc',SP500:'标普s&p',BAMLH0A0HYM2:'美债信用利差高收益债',DFEDTARU:'美联储利率',GOLD:'金价au',ICSA:'初请失业金'}
+const mkFind=q=>{
+ const fields=q.trim().split(/\s+/).map(mkNormalize).filter(Boolean)
+ if(!fields.length)return []
+ return keys.flat().filter(k=>D[k]&&fields.every(term=>mkNormalize([k,D[k].name,D[k].source,mkAliases[k]||''].join(' ')).includes(term)))
+}
+function mkSearch(){
+ return '<div class="mk-find"><input type="search" id="jb-market-find" aria-label="搜索全部市场指标" autocomplete="off" maxlength="100" placeholder="搜索指标，如非农、VIX、红利" value="'+esc(mkQuery)+'" aria-controls="mk-results" aria-expanded="false"><div id="mk-results" hidden></div></div>'
+}
+function mkResults(input,open){
+ const panel=input.parentElement.querySelector('#mk-results')
+ mkQuery=input.value.trim().slice(0,100)
+ const visible=open&&!!mkQuery
+ input.setAttribute('aria-expanded',String(visible))
+ panel.hidden=!visible
+ if(!visible)return
+ const matches=mkFind(mkQuery)
+ panel.innerHTML='<small role="status">'+(matches.length?'找到 '+matches.length+' 项':'没有匹配项，请尝试名称或代码')+'</small>'+matches.map(k=>button('metric:'+k,'<span>'+esc(D[k].name)+'</span><small>'+k+'</small>','mk-result')).join('')
+}
+ROOT.addEventListener('input',e=>{if(e.target.id==='jb-market-find')mkResults(e.target,true)})
+ROOT.addEventListener('focusin',e=>{if(e.target.id==='jb-market-find')mkResults(e.target,true)})
+ROOT.addEventListener('focusout',e=>{
+ const wrap=e.target.closest('.mk-find')
+ if(wrap&&!wrap.contains(e.relatedTarget)){
+   // A touch click can move focus to the body before the click event.
+   setTimeout(()=>{if(wrap.isConnected&&!wrap.contains(document.activeElement))mkResults(wrap.querySelector('input'),false)},150)
+ }
+})
+ROOT.addEventListener('click',e=>{
+ const field=$('#jb-market-find')
+ if(!field)return
+ if(e.target===field)mkResults(field,true)
+ else if(!e.target.closest('.mk-find')||e.target.closest('.mk-result'))mkResults(field,false)
+})
+ROOT.addEventListener('keydown',e=>{
+ const wrap=e.target.closest('.mk-find')
+ if(!wrap||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return
+ const input=wrap.querySelector('input')
+ if(e.key==='Escape'){e.preventDefault();input.focus({preventScroll:true});mkResults(input,false);return}
+ if(!['ArrowUp','ArrowDown','Enter'].includes(e.key))return
+ if(e.key==='Enter'&&e.target!==input)return
+ if(input.getAttribute('aria-expanded')==='false')mkResults(input,true)
+ const list=Array.from(wrap.querySelectorAll('.mk-result'))
+ if(!list.length)return
+ e.preventDefault()
+ if(e.key==='Enter'){list[0].click();return}
+ const at=list.indexOf(e.target),next=e.key==='ArrowDown'?at+1:at<0?list.length-1:at-1
+ const target=list[next]||input
+ target.focus({preventScroll:true})
+ if(target!==input){
+   const bounds=target.getBoundingClientRect(),panel=target.parentElement,rect=panel.getBoundingClientRect()
+   if(bounds.bottom>rect.bottom)panel.scrollTop+=bounds.bottom-rect.bottom
+   else if(bounds.top<rect.top)panel.scrollTop+=bounds.top-rect.top
+ }
+})
+function mkWindow(k,limit=120){
+ const a=D[k],all=s(k).slice(-120),rec=all.slice(-limit)
+ const ranges=[...new Set([...(a.freq==='M'?[12,36,60]:a.freq==='W'?[13,26,52]:[20,60]).filter(n=>n<all.length),all.length])]
+ const controls=ranges.length<2?'':'<div class="mk-interval" role="group" aria-label="选择观测条数">'+ranges.map(n=>'<button type="button" data-mkwin="'+n+'" aria-pressed="'+(n===rec.length)+'" class="'+(n===rec.length?'sel':'')+'">近 '+n+' 期</button>').join('')+'</div>'
+ const hits=rec.length>1?evidence(k,rec):{marks:[],text:''}
+ const info='<div class="between"><small>'+rec.length+' 期 · 单位 '+esc(a.unit)+'</small>'+controls+'</div>'
+ return info+chart(rec,{key:k,marks:hits.marks,step:isStep(k),monthly:a.freq==='M',label:a.name+'（'+a.unit+'）'})+hits.text
+}
+ROOT.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-mkwin]')
+ if(!b||b.getAttribute('aria-pressed')==='true')return
+ const panel=b.closest('.mk-window'),n=Number(b.dataset.mkwin)
+ if(!panel||!n)return
+ panel.innerHTML=mkWindow(panel.dataset.metric,n)
+ panel.querySelector('[data-mkwin="'+n+'"]')?.focus({preventScroll:true})
+})
 function mapview(){
- const k=metric,a=D[k],p=s(k),rec=p.slice(-120),d=dt(k),hits=evidence(k,rec)
- const showPoint=(pt)=>'<div class="between"><span>'+pt[0]+'</span><b>'+show(k,pt[1])+'</b></div>'
+ const k=metric,a=D[k],p=s(k),d=dt(k)
+ const dateLabel=day=>mkStamp(day,a.freq==='M'&&day.endsWith('-01'))
+ const showPoint=([day,y])=>'<div class="between"><span>'+dateLabel(day)+'</span><b>'+esc(mkRaw(y,a.unit))+'</b></div>'
  const freq={M:'月度',D:'日度',W:'周度'}[a.freq]
  const changes=['政策路径 → 美元与人民币 → 国内融资条件 → 成长估值。若国内需求或盈利同步走强，外部压力可能被抵消。','通胀回升若伴随实际利率上行，科技估值更敏感。非农转弱可能改变政策路径，也可能拖累出口需求。','新订单与信贷若同步改善，再看企业现金流是否兑现。广义货币增加无法单独确认增量买盘。','同一指数跨期估值更有意义。高股息要核对分红覆盖，科技高估值要核对盈利预期。','沪市融资反映一部分杠杆交易，CFTC 是期货参与者分类持仓。两者都没有提供今天的外资净买入。','油价上涨需要区分供给与需求，黄金人民币价格还受汇率影响。高波动资产只提供背景，不能直接决定 A 股仓位。']
- return '<div class="between"><h2>市场图谱</h2><small>'+Object.keys(D).length+' 项指标 · 含来源链接与派生值</small></div><div class="filter">'+groups.map((x,i)=>button('group:'+i,x,'',group===i)).join('')+'</div><div class="box pile"><label>选择指标<select id="metric">'+keys[group].filter(k=>D[k]).map(id=>'<option value="'+id+'" '+(id===k?'selected':'')+'>'+esc(D[id].name)+'</option>').join('')+'</select></label><div class="between"><div class="tight"><small>'+d+'　·　'+freq+'</small><div class="n">'+show(k)+'</div></div><div class="tight right"><div>'+flag(a.restricted?'查看官方原文':usable(k)?'收录观测':'时效待复核',!a.restricted&&!usable(k))+'</div><small>'+(a.restricted?'':p.length>1?'较上一个收录值 '+diff(k):'仅一期观测')+'</small></div></div>'+ (a.restricted?'':chart(rec,{marks:hits.marks,step:isStep(k),monthly:a.freq==='M',label:a.name+'（'+a.unit+'）'}))+'<div class="between"><small>'+(a.restricted?'单位':'图中 '+rec.length+' 条')+' · '+a.unit+'</small>'+source(k)+'</div>'+hits.text+(a.error?'<div class="fact">本次获取异常，下面保留上次观测。</div>':'')+'<p>'+esc(a.note)+'</p><div class="callout">'+changes[group]+'</div><details><summary>最近原值与时点</summary>'+p.slice(-8).reverse().map(showPoint).join('')+'<small>月度统计如以每月 1 日记录，该日仅代表统计月份。发布可能滞后，缺失项不补齐。</small></details></div><div class="box"><h3>'+groups[group]+' · '+keys[group].length+' 项</h3>'+keys[group].filter(z=>z!==k&&D[z]).map(summary).join('')+'</div>'
+ const available=keys[group].filter(z=>D[z]),others=available.filter(z=>z!==k)
+ const title='<div class="between mk-head"><div><h2>市场图谱</h2><small>'+Object.keys(D).length+' 项指标 · 原值与派生值</small></div>'+mkSearch()+'</div>'
+ const nav='<div class="filter mk-filter">'+groups.map((x,i)=>button('group:'+i,x,'',group===i)).join('')+'</div>'
+ const select='<label>选择指标<select id="metric">'+available.map(id=>'<option value="'+id+'" '+(id===k?'selected':'')+'>'+esc(D[id].name)+'</option>').join('')+'</select></label>'
+ const diffText=p.length>1?'较 '+dateLabel(p.at(-2)[0])+'　'+diff(k):p.length?'单期观测':'暂无观测'
+ const value=a.restricted?'<div class="fact tight"><h3>仅提供官方链接</h3><span>'+freq+' · 单位 '+esc(a.unit)+'</span></div>':
+ '<div class="between"><div class="tight"><small>'+d+'　·　'+freq+'</small><div class="n">'+show(k)+'</div></div><div class="tight right"><div>'+flag(a.error?'本次获取异常':usable(k)?'收录观测':'时效待复核',!usable(k))+'</div><small>'+diffText+'</small></div></div>'+
+ (a.error?'<div class="fact">本次未能更新，保留此前观测和日期。</div>':'')+'<div class="mk-window pile" data-metric="'+k+'">'+mkWindow(k)+'</div>'
+ const refs='<div class="between"><small>'+k+'</small><span>'+source(k)+'</span></div>'
+ const note='<p>'+esc(a.note)+'</p><div class="callout">'+changes[group]+'</div>'
+ const values=!p.length?'':'<details class="mk-values"><summary>最近 '+Math.min(8,p.length)+' 期原值与时点</summary>'+p.slice(-8).reverse().map(showPoint).join('')+'<small>各期按观测日期标注。月初日期代表统计月份，正式发布可能滞后。</small></details>'
+ return title+nav+'<div class="box pile mk-detail">'+select+value+refs+note+values+'</div><div class="box"><h3>'+groups[group]+' · 其他 '+others.length+' 项</h3>'+others.map(summary).join('')+'</div>'
 }
 function history(){
- let e=EV[eventIdx],p=e.data[eventK],i=p.findIndex(a=>a[0]===e.day),q=p[i][1]
- let stats=[0,5,20].map((h,j)=>{
- let pt=p[i+h],z=pt?(eventK==='DGS10'?sign((pt[1]-p[i-1][1])*100,0)+' 基点':sign(pt[1]-p[i-1][1])+' 点'):'未收齐'
- return '<div class="tight"><small>'+['首个交易日','再过 5 个交易日','再过 20 个交易日'][j]+'</small><h3>'+z+'</h3><small>'+(pt?pt[0]:'保留空值')+'</small></div>'}).join('')
- return '<div class="between"><h2>事件复盘</h2><small>按首个交易日定位 · 美国当地日期</small></div><div class="box pile"><label>政策事件<select id="evt">'+EV.map((z,j)=>'<option value="'+j+'" '+(eventIdx===j?'selected':'')+'>'+z.dt+' · '+z.label+'</option>').join('')+'</select></label><div class="between"><h3>'+e.desc+'</h3>'+link(e.url,'政策原文')+'</div><div class="between"><span>'+['DGS10','VIXCLS'].map((k,m)=>button('eventK:'+k,['美债 10 年','VIX'][m],'',k===eventK)).join('')+'</span><small>虚线对应 '+e.day+' · '+(eventK==='DGS10'?'单位为 %':'单位为点')+'</small></div>'+chart(p,{mark:e.day,label:e.label+D[eventK].name})+'<div class="between">'+stats+'</div><small>均以事件前一交易日 '+p[i-1][0]+' 的 '+fmt(p[i-1][1])+(eventK==='DGS10'?'%':' 点')+' 为基准。'+source(eventK)+'</small><div class="callout">'+e.logic+'</div><small>展示同期变化，不能将全部波动归因于单一政策。这些案例不代表策略回测收益。</small></div><div class="box pile"><h3>中国政策如何改变判断</h3><p>'+link('https://app.www.gov.cn/govdata/gov/202409/27/519960/article.html','2024 年 9 月 27 日 · 降准降息')+'　与美联储宽松相近，分析 A 股需要单列国内流动性变化。</p><p>'+link('https://www.ln.gov.cn/web/ywdt/rdgz/2025050910420125342/index.shtml','2025 年 5 月 8 日 · 逆回购降息')+'　先看融资成本能否传到企业，再看订单与现金流。银行还要检查净息差。</p>'+button('metric:CNORDER','查看制造业新订单 →','slim')+'</div>'
+ const e=EV[eventIdx],k=e.data[eventK]?eventK:Object.keys(e.data)[0],p=e.data[k],i=p.findIndex(a=>a[0]===e.day)
+ const label={DGS10:'美债 10 年',SP500:'标普 500',VIXCLS:'VIX'}
+ const options=Object.keys(e.data).map(key=>button('eventK:'+key,label[key]||esc(D[key].name),'',k===key)).join('')
+ const select='<label>政策事件<select id="evt">'+EV.map((z,j)=>'<option value="'+j+'" '+(eventIdx===j?'selected':'')+'>'+z.dt+' · '+esc(z.label)+'</option>').join('')+'</select></label>'
+ const baseline=i>0?p[i-1]:null
+ const compare=y=>k==='DGS10'?sign((y-baseline[1])*100,0)+' 基点':k==='SP500'?sign((y/baseline[1]-1)*100)+'%':sign(y-baseline[1])+' 点'
+ const stats=[0,5,20].map((h,j)=>{
+   const pt=i<0?null:p[i+h],z=pt&&baseline?compare(pt[1]):'未收齐'
+   return '<div class="tight"><small>'+['首个交易日','再过 5 个交易日','再过 20 个交易日'][j]+'</small><h3>'+z+'</h3><small>'+(pt?pt[0]:'保留空值')+'</small></div>'
+ }).join('')
+ const base=baseline?'均以事件前一交易日 '+baseline[0]+' 的 '+show(k,baseline[1])+' 为基准。':'缺少事件前一交易日的观测。'
+ return '<div class="between"><h2>事件复盘</h2><small>按首个交易日定位 · 美国当地日期</small></div><div class="box pile mk-event">'+select+
+ '<div class="between"><h3>'+esc(e.desc)+'</h3>'+link(e.url,'政策原文')+'</div><div class="between"><span>'+options+'</span><small>虚线对应 '+e.day+' · 单位 '+esc(D[k].unit)+'</small></div>'+
+ chart(p,{key:k,mark:e.day,label:e.label+D[k].name})+
+ '<div class="mk-stats">'+stats+'</div><small>'+base+source(k)+'</small><div class="callout">'+esc(e.logic)+'</div><small>展示同期变化，不能将全部波动归因于单一政策。这些案例不代表策略回测收益。</small></div>'+
+ '<div class="box pile"><h3>中国政策如何改变判断</h3><p>'+link('https://app.www.gov.cn/govdata/gov/202409/27/519960/article.html','2024 年 9 月 27 日 · 降准降息')+'　与美联储宽松相近，分析 A 股需要单列国内流动性变化。</p><p>'+link('https://www.ln.gov.cn/web/ywdt/rdgz/2025050910420125342/index.shtml','2025 年 5 月 8 日 · 逆回购降息')+'　先看融资成本能否传到企业，再看订单与现金流。银行还要检查净息差。</p>'+button('metric:CNORDER','查看制造业新订单 →','slim')+'</div>'
 }
 function illustration(){
  if(asset!==6)return ''

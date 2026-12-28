@@ -35,7 +35,9 @@
  #jbdesk .pubstat b{font-size:17px;text-align:right}
  #jbdesk .pubstat small{grid-column:1/-1}
  #jbdesk .pubpanel h3{font-size:16px}
- #jbdesk .pubtrail{gap:7px}
+ #jbdesk .pubtrail{gap:1px 16px}
+ #jbdesk .pubtrail button+button:before{content:none}
+ #jbdesk .pubtrail button{display:inline-flex;align-items:center}
  #jbdesk .pubbrand small{display:none}
  #jbdesk .pubtime{gap:6px}
  #jbdesk .hero .pubchart{max-width:none}
@@ -44,5 +46,4 @@
  #jbdesk .pubstamp small{font-size:11px}
  #jbdesk .pubbrand{font-size:15px}
  #jbdesk .pubpanel .between{gap:5px}
- #jbdesk .pubtrail button+button:before{margin-right:4px}
 }

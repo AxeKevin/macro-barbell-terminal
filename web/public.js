@@ -1,5 +1,5 @@
 // Public market research only. All optional simulation inputs live in memory.
-const pages=['本周观察','市场图谱','事件复盘','调仓推演']
+const pages=['本周观察','市场图谱','事件复盘','调仓推演','持仓复盘']
 const publicMetrics=Object.keys(D)
 const todayBJ=new Date(Date.now()+8*3600000).toISOString().slice(0,10)
 const liveDay=todayBJ>DAY?todayBJ:DAY
@@ -21,7 +21,7 @@ function publicHero(){
  const body=!vx?'先复核最新的 VIX 观测，避免根据旧值判断恐慌程度。':v('VIXCLS')>=30?'美股预期波动上升。先检查信用压力和风险预算，单点高波动无法确认底部。':'波动率未触发观察条件，维持按周复核，不据此增加交易频率。'
  const k=chosen
  const useRun=reportAge===0&&RUN.signal&&RUN.watch, sub=useRun?esc(RUN.signal):title
- return '<section class="hero"><div class="pile"><div class="caps">每周复核　 /　美股预期波动</div><h1>'+sub+'</h1><p>'+(useRun?esc(RUN.watch):body)+'</p><small>VIX 反映标普 500 的预期波动，A 股还要核对国内信用和企业盈利。</small><div class="flex">'+button('page:1','查看市场图谱 →','cta')+button('page:3','试算调仓')+'</div></div><div class="publine pubchart"><div class="filter">'+charts.map(([id,t])=>button('focus:'+id,t,'tabmini',k===id)).join('')+'</div><div class="between"><span class="chartnum">'+show(k)+'</span><small>'+labelDate(k)+'</small></div>'+chart(s(k).slice(-60),{dark:true,label:D[k].name})+'<div class="between"><small>最近 '+Math.min(s(k).length,60)+' 个观测值</small>'+button('metric:'+k,'来源与含义 ›','tabmini')+'</div></div></section>'
+ return '<section class="hero"><div class="pile"><div class="caps">每周复核　 /　美股预期波动</div><h1>'+sub+'</h1><p>'+(useRun?esc(RUN.watch):body)+'</p><small>VIX 反映标普 500 的预期波动，A 股还要核对国内信用和企业盈利。</small><div class="flex">'+button('page:1','查看市场图谱 →','cta')+button('page:3','试算调仓')+'</div></div><div class="publine pubchart"><div class="filter">'+charts.map(([id,t])=>button('focus:'+id,t,'tabmini',k===id)).join('')+'</div><div class="between"><span class="chartnum">'+show(k)+'</span><small>'+labelDate(k)+'</small></div>'+chart(s(k).slice(-60),{key:k,dark:true,label:D[k].name})+'<div class="between"><small>最近 '+Math.min(s(k).length,60)+' 个观测值</small>'+button('metric:'+k,'来源与含义 ›','tabmini')+'</div></div></section>'
 }
 function publicCard(name,value,status,note,links){
  return '<article class="box pubpanel"><div class="between"><h3>'+name+'</h3>'+flag(status,!value)+'</div><div class="n">'+(value||'数据待核对')+'</div><p>'+note+'</p><div class="pubtrail">'+links.map(([k,title])=>linkMetric(k,title)).join('')+'</div></article>'
@@ -53,7 +53,9 @@ function publicHealth(){
 function home(){return publicHero()+publicSignals()+publicCards()+publicHealth()}
 const simulations=['红利低波','科技成长','黄金','其他资产','场内标普 500']
 const emptyForm=()=>({now:'',target:'',band:'',dd:'',cut:'',thesis:'review',channel:'unknown'})
-let scenario=0,form=emptyForm()
+let scenario=0
+const drafts=simulations.map(emptyForm)
+let form=drafts[0]
 asset=0
 eventK='DGS10'
 function previewPlan(){
@@ -68,29 +70,49 @@ function previewPlan(){
 function lab(){
  let field=(k,t)=>'<label>'+t+'<input type="number" min="0" max="100" step="any" placeholder="未设定" autocomplete="off" data-input="'+k+'" value="'+esc(form[k])+'"></label>'
  let select=(k,t,options)=>'<label>'+t+'<select data-input="'+k+'">'+options.map(([x,n])=>'<option value="'+x+'" '+(x===form[k]?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
- return '<div class="between"><h2>调仓推演</h2>'+button('reset','清空输入','slim')+'</div><div class="box pile"><div class="filter">'+simulations.map((t,i)=>button('lab:'+i,t,'',scenario===i)).join('')+'</div><small>每次只推演一个品种，占比都按同一组合计算。切换品种会清空假设。仅在此页面内计算，输入不会上传或持久保存。</small><div class="half">'+field('now','当前占组合比例 %')+select('thesis','持有理由',[['review','尚未核实'],['ok','仍然成立'],['broken','确认失效']])+field('target','目标占比 %')+field('band','允许上下偏离的百分点')+field('dd','组合净值从高点回撤 %')+field('cut','可承受的组合回撤上限 %')+(scenario===4?select('channel','场内折溢价',[['unknown','资料不齐'],['ok','核对后可以接受'],['high','超出可接受范围']]):'')+'</div><div id="result" class="callout tight" aria-live="polite">'+previewPlan()+'</div><small>回撤用剔除出入金后的净值计算，并以正数填写。示例只检查持有理由、风险预算、仓位偏离和场内折溢价，不含手续费和交易冲击，不能代替交易判断。</small></div>'+illustration()
+ return '<div class="between"><h2>调仓推演</h2>'+button('reset','清空本项','slim')+'</div><div class="box pile"><div class="filter">'+simulations.map((t,i)=>button('lab:'+i,t,'',scenario===i)).join('')+'</div><small>每次只推演一个品种，占比都按同一组合计算。各品种分开试算，切换后保留草稿。刷新时清空，输入只在当前页面使用。</small><div class="half">'+field('now','当前占组合比例 %')+select('thesis','持有理由',[['review','尚未核实'],['ok','仍然成立'],['broken','确认失效']])+field('target','目标占比 %')+field('band','允许上下偏离的百分点')+field('dd','组合净值从高点回撤 %')+field('cut','可承受的组合回撤上限 %')+(scenario===4?select('channel','场内折溢价',[['unknown','资料不齐'],['ok','核对后可以接受'],['high','超出可接受范围']]):'')+'</div><div id="result" class="callout tight" aria-live="polite">'+previewPlan()+'</div><small>回撤用剔除出入金后的净值计算，并以正数填写。示例只检查持有理由、风险预算、仓位偏离和场内折溢价，不含手续费和交易冲击，不能代替交易判断。</small></div>'+illustration()
 }
-function render(){
+const motion=createDeskMotion(ROOT)
+const nav=motion.navigator({
+  read:()=>({page,group,metric,eventIdx,eventK,chosen,scenario}),
+  restore:state=>{
+    ({page,group,metric,eventIdx,eventK,chosen,scenario}=state)
+    form=drafts[scenario];asset=scenario===4?6:scenario
+  },
+  render,label:()=>page===1?D[metric].name:pages[page]
+})
+function render(opts={}){
+ const back=nav.returnLabel?button('return','← 返回'+esc(nav.returnLabel),'slim jbReturn'):''
  chart.seq=0
  const reminder=reportAge>1?'<div class="pubwarning">最近一版数据批次为 '+esc(DAY)+'，距今 '+reportAge+' 天。请检查更新状态。图谱保留批次当时的标记，首页时效按当前日期复核。</div>':''
- ROOT.innerHTML='<header class="jbhead"><div class="pubbrand"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>宏观哑铃 <small>市场观察</small></div><nav class="jdnav">'+pages.map((n,i)=>button('page:'+i,n,'',page===i)).join('')+'</nav><div class="pubstamp"><small>数据批次　'+esc(DAY)+'</small><small>'+(publicMetrics.length-restrictedCount)+' 项数值 · '+stale.length+' 项待复核</small></div></header><main class="inner">'+reminder+[home,mapview,history,lab][page]()+'</main><footer class="foot">'+dayLine()+'</footer>'
+ const html='<header class="jbhead"><div class="pubbrand"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>宏观哑铃 <small>市场观察</small></div><nav class="jdnav">'+pages.map((n,i)=>button('page:'+i,n,'',page===i)).join('')+'</nav><div class="pubstamp"><small>数据批次　'+esc(DAY)+'</small><small>'+(publicMetrics.length-restrictedCount)+' 项数值 · '+stale.length+' 项待复核</small></div></header><div class="inner">'+back+reminder+[home,mapview,history,lab,ledgerView][page]()+'</div><footer class="foot">'+dayLine()+'</footer>'
+ motion.draw(html,opts)
 }
-function route(str){
+function route(str,trigger){
+ if(str==='return')return nav.back()
+ nav.capture()
+ const from=page,prior=metric
  let [k,x]=str.split(':')
+ if(trigger==='nav'&&k==='page'&&page===+x)return motion.toTop()
+ if(k==='group'&&page===1&&group===+x||k==='focus'&&chosen===x)return
  if(k==='page'&&pages[+x])page=+x
  if(k==='focus'&&charts.some(a=>a[0]===x))chosen=x
  if(k==='metric'&&keys.some(q=>q.includes(x))&&D[x]){metric=x;group=keys.findIndex(q=>q.includes(x));page=1}
  if(k==='group'&&keys[+x]){page=1;group=+x;metric=keys[group].find(z=>D[z])}
  if(k==='evt'&&EV[+x])eventIdx=+x
  if(k==='eventK'&&['DGS10','VIXCLS'].includes(x))eventK=x
- if(k==='lab'&&simulations[+x]){if(scenario!==+x)form=emptyForm();scenario=+x;asset=scenario===4?6:scenario;page=3}
- if(k==='reset')form=emptyForm()
- render()
+ if(k==='lab'&&simulations[+x]){scenario=+x;form=drafts[scenario];asset=scenario===4?6:scenario;page=3}
+ if(k==='reset'){form=drafts[scenario]=emptyForm();if(scenario===4)motion.resetSimulation()}
+ const detail=k==='metric'&&trigger!=='select'
+ const push=page!==from||(detail&&prior!==metric)
+ const kind=push||k==='page'||detail?'page':['focus','eventK','evt','group','metric'].includes(k)?'chart':'local'
+ const label=k==='focus'?D[chosen].name+' '+show(chosen):page===1?D[metric].name+' '+show(metric):page===2?EV[eventIdx].label+' '+D[eventK].name:k==='lab'?simulations[scenario]:k==='reset'?'当前推演已清空':pages[page]
+ nav.commit({kind,push,nested:trigger!=='nav',anchor:detail&&from===1?'.mk-detail':'',label})
 }
-ROOT.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(!b)return;let act=b.dataset.go;route(act);if(['page','metric','group'].includes(act.split(':')[0])&&ROOT.getBoundingClientRect().top<0)ROOT.scrollIntoView({block:'start'})})
-ROOT.addEventListener('change',e=>{if(e.target.id==='metric'||e.target.id==='evt')route(e.target.id+':'+e.target.value)})
+ROOT.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(!b)return;route(b.dataset.go,b.closest('.jdnav')?'nav':'button')})
+ROOT.addEventListener('change',e=>{if(e.target.id==='metric'||e.target.id==='evt')route(e.target.id+':'+e.target.value,'select')})
 ROOT.addEventListener('input',e=>{
- if(e.target.dataset.sim!==undefined){$('#sim').innerHTML=sim(Array.from(ROOT.querySelectorAll('[data-sim]'),x=>x.value));return}
+ if(e.target.dataset.sim!==undefined){$('#sim').innerHTML=motion.rememberSimulation();return}
  const k=e.target.dataset.input;if(!k||!Object.hasOwn(form,k))return
  form[k]=e.target.value;$('#result').innerHTML=previewPlan()
 })

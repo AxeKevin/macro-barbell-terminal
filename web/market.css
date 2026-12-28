@@ -1,0 +1,61 @@
+/* Market detail and inspectable time series */
+#jbdesk .mk-plot{--plot-text:var(--sub);--plot-ink:var(--accent);--plot-mark:var(--warm);--plot-paper:var(--paper);--plot-grid:var(--line);display:grid;gap:10px}
+#jbdesk .mk-dark{--plot-text:#c8e1df;--plot-ink:#9ae5bb;--plot-mark:#ffdf99;--plot-paper:#12343a;--plot-grid:#fff3;gap:6px}
+#jbdesk .mk-read{font-size:13px;color:var(--plot-text);display:flex;align-items:baseline;gap:8px;margin-bottom:2px;flex-wrap:wrap}
+#jbdesk .mk-val{color:var(--plot-ink);font-weight:600}
+#jbdesk .mk-grid{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:stretch;gap:8px 12px;padding:6px 5px 0 0;font-size:12px;color:var(--plot-text)}
+#jbdesk .mk-axis{line-height:16px;display:flex;justify-content:space-between;flex-direction:column;align-items:flex-end;margin:-8px 0}
+#jbdesk .mk-axis.mk-flat{justify-content:center}
+#jbdesk .mk-slider{height:clamp(132px,21cqw,190px);position:relative;touch-action:pan-y pinch-zoom;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#jbdesk .mk-dark .mk-slider{height:105px}
+#jbdesk .mk-slider:focus-visible{outline:2px solid var(--plot-ink);outline-offset:5px;border-radius:3px}
+#jbdesk .mk-slider::before,#jbdesk .mk-slider::after{content:"";pointer-events:none;position:absolute;inset:0;border-block:1px solid var(--plot-grid)}
+#jbdesk .mk-slider::after{top:50%;border-bottom:0}
+#jbdesk .mk-slider svg.plt{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+#jbdesk .mk-cross,#jbdesk .mk-dash{pointer-events:none;position:absolute;inset-block:0;height:100%;width:0;border-left:1px solid var(--plot-ink)}
+#jbdesk .mk-dash{border-color:var(--plot-mark);border-left-style:dashed;border-width:2px}
+#jbdesk .mk-cross{border-color:color-mix(in srgb,var(--plot-ink) 45%,transparent)}
+#jbdesk .mk-cross i{position:absolute;left:-1px;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);background:var(--plot-ink);border:2px solid var(--plot-paper)}
+#jbdesk .mk-dates{grid-column:2;display:flex;justify-content:space-between;white-space:nowrap}
+#jbdesk .mk-tip{display:block}
+#jbdesk .mk-dark .mk-read{font-size:12px}
+#jbdesk .mk-window{border-block:1px solid var(--line);padding:10px 0 14px}
+#jbdesk .mk-interval{display:flex;gap:4px;flex-wrap:wrap}
+#jbdesk .mk-interval button{font-size:12px;padding:6px 9px}
+#jbdesk .mk-head{gap:10px}
+#jbdesk .mk-find{width:min(100%,320px);position:relative}
+#jbdesk .mk-find input{font-size:14px;cursor:text}
+#jbdesk .mk-find input::placeholder{color:var(--sub);opacity:1}
+#jbdesk #mk-results:not([hidden]){display:grid;gap:3px;position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:20;max-height:clamp(140px,36vh,300px);overflow:auto;overscroll-behavior:contain;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 10px 25px #07191720}
+#jbdesk #mk-results>small{padding:6px 8px}
+#jbdesk .mk-result{font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:8px;min-height:44px}
+#jbdesk .mk-result small{flex-shrink:0}
+#jbdesk .mk-result:hover,#jbdesk .mk-result:focus-visible{background:var(--soft);color:var(--accent)}
+#jbdesk .mk-values summary{min-height:42px;line-height:42px}
+#jbdesk .mk-values .between{padding-block:6px;border-top:1px solid var(--line);font-size:13px}
+#jbdesk .mk-values small{display:block;margin-top:6px}
+#jbdesk .mk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#jbdesk .mk-stats .tight{padding-left:12px;border-left:2px solid var(--line)}
+#jbdesk .mk-stats h3{font-size:17px}
+#jbdesk .mk-plot .mk-read,#jbdesk .mk-plot .mk-grid{font-variant-numeric:tabular-nums}
+@container(max-width:620px){
+ #jbdesk .mk-find{width:100%}
+ #jbdesk .mk-find input{font-size:16px}
+ #jbdesk .mk-grid{gap:8px 9px}
+ #jbdesk .mk-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #jbdesk .mk-filter button{padding:7px 1px}
+ #jbdesk .mk-stats{gap:6px}
+ #jbdesk .mk-stats .tight{padding-left:6px}
+ #jbdesk .mk-stats h3{font-size:14px}
+ #jbdesk .mk-values .between b{overflow-wrap:anywhere}
+}
+@container(max-width:365px){
+ #jbdesk .mk-stats{display:flex;flex-direction:column}
+ #jbdesk .mk-stats .tight{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ #jbdesk .mk-interval button{padding-inline:6px}
+ #jbdesk .mk-grid{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #jbdesk .mk-window .mk-plot,#jbdesk #mk-results:not([hidden]){animation:mk-emerge 160ms ease-out both}
+ @keyframes mk-emerge{from{opacity:.72;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
+}

@@ -87,9 +87,9 @@ def build():
     data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
     front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev}
     inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
-    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','public'))
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','ledger','public'))
     if '</script' in code.lower():raise ValueError('unsafe embed')
-    style=text('style.css')+'\n'+text('public.css')
+    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion'))
     stamp=run['version']
     html="""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
