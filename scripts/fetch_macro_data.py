@@ -2,7 +2,7 @@
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import json, time
-import refresh
+import refresh, disclosures
 
 TZ=timezone(timedelta(hours=8))
 STATE=Path(__file__).parent/'input'/'run.json'
@@ -24,6 +24,7 @@ def run():
                 refresh.MODULES=all_modules
     if errors:
         print('::warning::Retained last observations and marked stale for',sorted(errors))
+    disclosures.update(day)
     now=datetime.now(TZ)
     STATE.write_text(json.dumps({'asof':day,'generated':now.strftime('%Y-%m-%d %H:%M:%S')})+'\n')
     print('Updated:',day,'Exceptions:',len(errors))

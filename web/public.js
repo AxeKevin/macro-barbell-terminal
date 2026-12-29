@@ -1,5 +1,5 @@
 // Public market research only. All optional simulation inputs live in memory.
-const pages=['本周观察','市场图谱','事件复盘','调仓推演','我的持仓','金融课堂']
+const pages=['本周观察','市场图谱','事件复盘','调仓推演','我的持仓','金融课堂','机构持仓']
 const publicMetrics=Object.keys(D)
 const todayBJ=new Date(Date.now()+8*3600000).toISOString().slice(0,10)
 const liveDay=todayBJ>DAY?todayBJ:DAY
@@ -61,7 +61,12 @@ function publicCards(){
 function publicHealth(){
  return '<div class="box"><div class="between"><h2>数据检查</h2>'+flag((publicMetrics.length-restrictedCount)+' 项数值 · '+restrictedCount+' 项仅来源链接',stale.length>0)+'</div><details class="pubhealth"><summary>查看时效、采集状态和异常项</summary><p>其中 '+stale.length+' 项待复核，含 '+failed.length+' 项采集异常。仅来源链接的序列不纳入判断。日、周、月频观测分别超过 4、14、62 个自然日，或采集失败时，保留旧值并暂停相关判断。节假日可能触发保守提醒。</p><div class="filter">'+stale.map(k=>button('metric:'+k,esc(D[k].name)+' · '+labelDate(k),'slim')).join('')+'</div></details><small>政策事件为人工整理的历史案例。跨资产还可查阅比特币、原油、铜和大豆，以及 CFTC 分类持仓。</small><div class="pubtrail">'+[['CBBTCUSD','比特币'],['DCOILWTICO','原油'],['PCOPPUSDM','铜'],['PSOYBUSDM','大豆'],['COT_ES','期货净持仓']].map(([k,t])=>linkMetric(k,t)).join('')+'</div></div>'
 }
-function home(){return publicHero()+publicSignals()+publicCards()+publicHealth()}
+function home(){
+ const shortcuts='<section class="half">'+
+ button('school:flow',lsGlyph('trend')+'<span><b>传导动画</b><small>美联储降息，三类资产怎么走？</small></span>›','tx-card')+
+ button('page:6',lsGlyph('ledger')+'<span><b>机构持仓</b><small>6 家管理人 · 对照两期 13F 申报</small></span>›','tx-card')+'</section>'
+ return publicHero()+shortcuts+publicSignals()+publicCards()+publicHealth()
+}
 const simulations=['红利低波','科技成长','黄金','其他资产','场内标普 500']
 const emptyForm=()=>({now:'',target:'',band:'',dd:'',cut:'',thesis:'review',channel:'unknown'})
 let scenario=0
@@ -86,10 +91,10 @@ function lab(){
 learnStart()
 const motion=createDeskMotion(ROOT)
 const nav=motion.navigator({
-  read:()=>({page,group,metric,eventIdx,eventK,chosen,scenario,learning:{...learning}}),
+  read:()=>({managerState:{...managerState},page,group,metric,eventIdx,eventK,chosen,scenario,learning:{...learning}}),
   restore:state=>{
     ({page,group,metric,eventIdx,eventK,chosen,scenario}=state)
-    learning={...state.learning}
+    txStop();learning={...state.learning};managerState={...state.managerState}
     form=drafts[scenario];asset=scenario===4?6:scenario
   },
   render,label:()=>page===1?D[metric].name:page===5?learnName():pages[page]
@@ -101,12 +106,12 @@ function render(opts={}){
  const back=nav.returnLabel?button('return','← 返回'+esc(nav.returnLabel),'slim jbReturn'):''
  chart.seq=0
  const reminder=reportAge>1?'<div class="pubwarning">最近一版数据批次为 '+esc(DAY)+'，距今 '+reportAge+' 天。请检查更新状态。图谱保留批次当时的标记，首页时效按当前日期复核。</div>':''
- const html='<header class="jbhead"><div class="pubbrand"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>宏观哑铃 <small>市场观察</small></div><nav class="jdnav">'+[0,1,2,3,5,4].map(i=>button('page:'+i,pages[i],'',page===i)).join('')+'</nav><div class="pubstamp"><small>数据批次　'+esc(DAY)+'</small><small>'+(publicMetrics.length-restrictedCount)+' 项数值 · '+stale.length+' 项待复核</small></div></header><div class="inner">'+back+reminder+[home,mapview,history,lab,ledgerView,learnHome][page]()+'</div><footer class="foot">'+dayLine()+'</footer>'
+ const html='<header class="jbhead"><div class="pubbrand"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i></span>宏观哑铃 <small>市场观察</small></div><nav class="jdnav">'+[0,1,2,3,5,6,4].map(i=>button('page:'+i,pages[i],'',page===i)).join('')+'</nav><div class="pubstamp"><small>数据批次　'+esc(DAY)+'</small><small>'+(publicMetrics.length-restrictedCount)+' 项数值 · '+stale.length+' 项待复核</small></div></header><div class="inner">'+back+reminder+[home,mapview,history,lab,ledgerView,learnHome,managerView][page]()+'</div><footer class="foot">'+dayLine()+'</footer>'
  motion.draw(html,opts)
  if(page===4&&!leaving)weeklyLedger.enter()
 }
 function route(str,trigger){
- if(str==='return')return nav.back()
+ if(str==='return'){txStop();return nav.back()}
  nav.capture()
  const from=page,prior=metric
  let [k,x]=str.split(':')
@@ -114,6 +119,8 @@ function route(str,trigger){
    if(page!==5||!learning.key)return motion.toTop()
    k='school';x=learning.mode
  }
+ txAction(k,x)
+ if(page===6)managerRoute(k,x)
  if(k==='group'&&page===1&&group===+x||k==='focus'&&chosen===x)return
  if(k==='page'&&pages[+x])page=+x
  if(k==='focus'&&charts.some(a=>a[0]===x))chosen=x

@@ -2,7 +2,7 @@
 from pathlib import Path
 from datetime import date,datetime
 import base64,hashlib,json,math,re
-import refresh,usfeed
+import refresh,usfeed,disclosures
 from fetch_macro_data import STATE,TZ
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -57,7 +57,7 @@ def events(d):
 def classroom_art():
     return base64.b64encode((WEB/'classroom.webp').read_bytes()).decode('ascii')
 
-def revision(day,stamp,raw):
+def revision(day,stamp,raw,managers):
     restricted=sum(1 for a in raw.values() if a.get('restricted'))
     late=[k for k,a in raw.items() if not a.get('restricted') and stale(a,day)]
     vx=raw['VIXCLS']
@@ -71,7 +71,7 @@ def revision(day,stamp,raw):
     else:
         title='按周复核'
         body='VIX 暂未触及示例观察值。保留原有节奏，结合国内订单、利率和融资变化再看有无调整必要。'
-    ver=hashlib.sha256((stamp+js(raw)+classroom_art()+''.join(text(x.name) for x in sorted(WEB.iterdir()) if x.suffix in ('.js','.css','.json'))+Path(__file__).read_text()).encode()).hexdigest()[:12]
+    ver=hashlib.sha256((stamp+js(raw)+js(managers)+classroom_art()+''.join(text(x.name) for x in sorted(WEB.iterdir()) if x.suffix in ('.js','.css','.json'))+Path(__file__).read_text()).encode()).hexdigest()[:12]
     return dict(version=ver,generated=stamp,processed=len(raw)-restricted,restricted=restricted,lagging=len(late),
                 failed=sum(bool(v.get('error')) for v in raw.values()),signal=title,watch=body)
 
@@ -101,7 +101,12 @@ def lessons(raw):
         if content.keys() & data.keys():raise ValueError('Duplicate lesson ID')
         content.update(data)
     if content.keys()!=raw.keys():raise ValueError('Lesson list does not match market data')
+    hops=read(WEB/'learn_hops.json')
+    if hops.keys()!=content.keys():raise ValueError('Missing transmission explanations')
     for key,entry in content.items():
+        entry['hops']=hops[key]
+        if len(entry['hops'])!=len(entry['chain'])-1 or not all(isinstance(h,str) and h.strip() for h in entry['hops']):
+            raise ValueError('Check transmission steps '+key)
         chain,links=entry['chain'],entry['links']
         prose=['meaning','analogy','signal','why','trap']
         if not 3<=len(chain)<=4 or not all(isinstance(x,str) and x.strip() for x in chain+[entry[p] for p in prose]):
@@ -116,7 +121,8 @@ def build():
     day=clock['asof']
     if day>datetime.now(TZ).date().isoformat():raise ValueError('Future build')
     raw=metrics(day)
-    run=revision(day,clock['generated'],raw)
+    managers=disclosures.read(day)
+    run=revision(day,clock['generated'],raw,managers)
     ev=events(raw)
     window=long_window(raw['DFII10']['points'],day)
     # Public landing and machine feed contain the same limited observation window.
@@ -124,11 +130,11 @@ def build():
         rec['points']=rec['points'][-(120 if rec['freq']=='D' else 60):]
         if rec.get('releases'):rec['releases']={d:rec['releases'][d] for d,_ in rec['points']}
     data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
-    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'LESSONS':lessons(raw),'SEALED':sealed(),'ENROLL':enrollment()}
+    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'MANAGERS':managers,'LESSONS':lessons(raw),'SEALED':sealed(),'ENROLL':enrollment()}
     inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
-    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','lesson-icons','lesson-scenes','learn','public'))
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','lesson-icons','lesson-scenes','transmission','managers','learn','public'))
     if '</script' in code.lower():raise ValueError('unsafe embed')
-    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion','learn','lesson-scenes'))
+    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion','learn','lesson-scenes','transmission','managers'))
     style=style.replace('__CLASSROOM_WEBP__',classroom_art())
     stamp=run['version']
     html="""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">

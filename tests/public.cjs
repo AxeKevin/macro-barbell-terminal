@@ -15,12 +15,46 @@ for(const k of ['SP500','CBBTCUSD','BAMLH0A0HYM2']){
  assert.equal(data.series[k].points.length,0)
  assert(data.series[k].restricted)
 }
-const root={clientWidth:390,innerHTML:'',addEventListener(){},querySelector(){return null}}
-const context=vm.createContext({assert,console,document:{getElementById(){return root}}})
 const script=html.split('<script>')[1].split('</script>')[0]
-vm.runInContext(script.replace(/\}\)\(\);\s*$/,';('+check.toString()+')();})();'),context)
+function boot(hash='',test){
+ const inputs=[],results={innerHTML:''}
+ const root={clientWidth:390,innerHTML:'',
+   addEventListener(type,fn){if(type==='input')inputs.push(fn)},
+   querySelector(q){return q==='#mf-results'?results:null},
+   search(value){
+     results.innerHTML=''
+     for(const fn of inputs)fn({target:{id:'mf-search',value,dataset:{}}})
+     return results.innerHTML
+   }}
+ // Only advance the animation when the test requests a tick.
+ const timers=new Set()
+ const context=vm.createContext({assert,console,location:{hash},document:{getElementById(){return root}},
+   setTimeout(fn){timers.add(fn);return fn},clearTimeout(fn){timers.delete(fn)},
+   pending:()=>timers.size,tick(){
+     assert.equal(timers.size,1)
+     const [fn]=timers;timers.delete(fn);fn()
+   }})
+ const program=test?script.replace(/\}\)\(\);\s*$/,()=>';('+test.toString()+')();})();'):script
+ if(test)assert.ok(program!==script,'UI test function was not injected')
+ vm.runInContext(program,context)
+ assert.equal(timers.size,0)
+ return root.innerHTML
+}
+boot('',check)
+// Exercise startup routes with a fresh state, including unrecognized anchors.
+for(const [hash,marker] of [
+ ['#learn/flow','class="tx-map"'],['#learn/GOLD','data-go="metric:GOLD"'],
+ ['#learn/index','id="ls-query"'],['#learn/2','data-go="watchFlow:0"'],
+ ['#managers','id="mf-search"'],['#learn/UNKNOWN','class="pubspark"'],
+ ['#managers/1','class="pubspark"']
+])assert.ok(boot(hash).includes(marker),hash)
 function check(){
  const verify=()=>{assert.doesNotMatch(ROOT.innerHTML,/undefined|NaN|Infinity|\[object Object\]/);assert.ok(ROOT.innerHTML.length>400)}
+ const go=action=>{
+   assert.ok(ROOT.innerHTML.includes('data-go="'+action+'"'),'Missing action '+action)
+   route(action,'button');verify()
+ }
+ const selected=action=>assert.ok(ROOT.innerHTML.split('data-go="'+action+'"')[1]?.split('>')[0].includes('aria-pressed="true"'),action)
  verify()
  assert.equal(new Set(keys.flat()).size,76)
  assert.equal((ROOT.innerHTML.match(/class="pubspark"/g)||[]).length,3)
@@ -50,6 +84,21 @@ function check(){
    assert(ROOT.innerHTML.includes(esc(row.trap)))
    assert(ROOT.innerHTML.includes('data-go="metric:'+key+'"'))
    checkPlot(key,ROOT.innerHTML)
+   assert.equal(learning.hop,0)
+   assert.ok(row.chain.length>=2,key)
+   assert.equal(row.hops.length,row.chain.length-1,key)
+   assert.equal(new Set(row.hops).size,row.hops.length,key)
+   for(const [i,why] of row.hops.entries()){
+     if(i)go('txNext')
+     assert.equal(learning.hop,i,key)
+     assert.ok(typeof why==='string'&&why.trim().length>0,key)
+     assert.ok(ROOT.innerHTML.includes('<p>'+esc(why)+'</p>'),key+' hop '+i)
+     for(const [j,role] of [[i,'tx-origin'],[i+1,'tx-arrival']]){
+       const node=ROOT.innerHTML.split('class="'+role+'"')[1]?.split('</li>')[0]
+       assert.ok(node?.includes(esc(row.chain[j])),key+' node '+j)
+     }
+   }
+   assert.match(ROOT.innerHTML,/data-go="txNext" disabled/)
    for(const {key:k,why} of row.links){
      assert(ROOT.innerHTML.includes('data-go="learn:'+k+'"'))
      assert(ROOT.innerHTML.includes(esc(why)))
@@ -114,6 +163,118 @@ function check(){
  assert.equal(mkNearest([0,30,80],78),2)
  assert.equal(mkNearest([0],8),0)
  assert.equal(mkNearest([0,30,80],105),2)
+ route('page:0','nav');verify()
+ // All three scenarios need a distinct explanation and caveat at each step.
+ go('school:flow')
+ assert.deepEqual(txCases.map(c=>c.name),['通胀降温','衰退担忧','市场早有预期'])
+ assert.deepEqual(txAssets.map(a=>a[0]),['A 股科技','红利低波','人民币黄金'])
+ const endings=new Set()
+ for(const [i,c] of txCases.entries()){
+   const prior=learning.beat
+   go('txCase:'+i);selected('txCase:'+i)
+   assert.equal(learning.beat,prior)
+   assert.equal(c.paths.length,3)
+   for(const [a,path] of c.paths.entries()){
+     go('txAsset:'+a);selected('txAsset:'+a)
+     assert.equal(path.length,3)
+     for(const [j,step] of [txStart,c.lead,...path].entries()){
+       const action=j<2?'txJump:'+j:'txNode:'+a+j
+       go(action);selected(action)
+       assert.deepEqual([learning.txCase,learning.branch,learning.beat],[i,a,j])
+       for(const text of [step.title,step.why,step.check])assert.ok(text&&ROOT.innerHTML.includes(text))
+       assert.ok(LESSONS[step.key]&&ROOT.innerHTML.includes('data-go="learn:'+step.key+'"'))
+     }
+     endings.add(path.at(-1).why)
+   }
+ }
+ assert.equal(endings.size,9)
+ // Replay, pause, resume, auto-stop, jump, and navigate away during playback.
+ go('txPlay');assert.equal(learning.beat,0);tick()
+ assert.equal(learning.beat,1)
+ go('txPlay');assert.equal(pending(),0)
+ go('txPlay')
+ for(let i=2;i<=4;i++){tick();assert.equal(learning.beat,i)}
+ assert.equal(pending(),0)
+ assert.match(ROOT.innerHTML,/重播/)
+ go('txPrev');assert.equal(learning.beat,3)
+ const flow={...learning}
+ go('txPlay');go('learn:'+txCases[2].paths[2][1].key)
+ assert.equal(pending(),0)
+ go('txPlay');tick();assert.equal(learning.hop,1)
+ go('return');assert.deepEqual(learning,flow);assert.equal(pending(),0)
+ for(const [i,[,,course]] of txAssets.entries()){
+   go('course:'+course);go('watchFlow:'+i)
+   assert.deepEqual([learning.mode,learning.branch,learning.beat,learning.txCase],['flow',i,0,0])
+ }
+ // Repeated rows aggregate only for an identical CUSIP, reporting unit and option side.
+ const position=(qty,side='',unit='SH',id='001234567')=>['EXAMPLE','COM',id,qty*10,qty,unit,side]
+ const comparison=mfCompare({reports:[
+   {period:'2026-06-30',rows:[position(2),position(3),position(7,'Put'),position(1,'','SH','22788C105')]},
+   {period:'2026-09-30',rows:[position(4),position(7,'Call'),position(4,'','PRN'),position(4,'','SH','22788C105')]}
+ ]})
+ assert.equal(comparison.length,5)
+ const stock=comparison.find(r=>r.change==='down')
+ assert.deepEqual([stock.kind,stock.before.usd,stock.diff],['shares',50,-1])
+ assert.equal(comparison.find(r=>r.side==='Put').change,'missing')
+ assert.equal(comparison.find(r=>r.side==='Call').change,'new')
+ assert.equal(comparison.find(r=>r.kind==='debt').change,'new')
+ assert.equal(comparison.find(r=>r.change==='split').diff,null)
+ go('page:0');go('page:6')
+ assert.equal(MANAGERS.length,6)
+ assert.deepEqual(MANAGERS.map(m=>m.cik).sort(),Object.keys(mfProfiles).sort())
+ for(const [i,m] of MANAGERS.entries()){
+   go('mfPick:'+i);selected('mfPick:'+i)
+   assert.deepEqual(managerState,{index:i,kind:'shares',filter:'all',query:'',offset:0})
+   assert.ok(ROOT.innerHTML.includes(esc(m.name)))
+   assert.ok(m.reports.length>=2)
+   for(const report of m.reports.slice(-2)){
+     for(const value of [report.period,report.filed])assert.ok(ROOT.innerHTML.includes(value))
+     for(const url of [report.url,report.table]){
+       assert.match(url,/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//)
+       assert.ok(ROOT.innerHTML.includes('href="'+esc(url)+'"'))
+     }
+   }
+   if(mfStale(m))assert.match(ROOT.innerHTML,/历史记录/)
+   const rows=mfCompare(m)
+   for(const kind of new Set(rows.map(r=>r.kind))){
+     go('mfKind:'+kind);selected('mfKind:'+kind)
+     const group=rows.filter(r=>r.kind===kind)
+     if(kind==='options')assert.match(ROOT.innerHTML,/本期标的股数/)
+     if(group.length>mfPageSize){
+       go('mfOffset:'+mfPageSize)
+       assert.ok(ROOT.innerHTML.includes('第 '+(mfPageSize+1)+'–'))
+     }
+     for(const change of new Set(group.map(r=>r.change))){
+       go('mfFilter:'+change);selected('mfFilter:'+change)
+       assert.equal(managerState.offset,0)
+       const matches=group.filter(r=>r.change===change)
+       const cards=ROOT.innerHTML.split('<li class="mf-row">').slice(1).map(s=>s.split('</li>')[0])
+       assert.equal(cards.length,Math.min(matches.length,mfPageSize))
+       for(const [n,card] of cards.entries()){
+         assert.ok(card.includes(matches[n].cusip)&&card.includes('mf-delta mf-'+change+'"'))
+         if(change==='split'){
+           assert.equal(matches[n].diff,null)
+           assert.ok(card.includes('https://www.sec.gov/Archives/edgar/data/'+matches[n].split[2]))
+         }
+       }
+     }
+     go('mfClear');selected('mfFilter:all')
+     assert.ok(ROOT.search(group[0].cusip).includes(group[0].cusip))
+     assert.match(ROOT.search('<img onerror="bad()">'),/无匹配项/)
+     go('mfFilter:all')
+     assert.ok(ROOT.innerHTML.includes(esc(managerState.query)))
+     assert.doesNotMatch(ROOT.innerHTML,/<img onerror=/)
+     go('mfClear');assert.equal(managerState.query,'')
+   }
+ }
+ go('mfPick:0')
+ const first=mfCompare(MANAGERS[0]).find(r=>r.kind==='shares')
+ go('mfFilter:'+first.change)
+ assert.ok(ROOT.search(first.cusip).includes(first.cusip))
+ const savedManager={...managerState}
+ go('page:5');go('return')
+ assert.deepEqual(managerState,savedManager)
+ assert.ok(ROOT.innerHTML.includes('value="'+first.cusip+'"'))
  route('page:0','nav');verify()
  route('page:2')
  for(let i=0;i<EV.length;i++){route('evt:'+i);for(let k of ['VIXCLS','DGS10']){route('eventK:'+k);verify()}}

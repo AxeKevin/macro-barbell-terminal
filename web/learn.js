@@ -88,12 +88,12 @@ function learnGloss(words,open=false){
  return '<details class="box ls-gloss"'+(open?' open':'')+'><summary>基础词速查　·　'+(words.length>5?words.length+' 个常用概念':words.map(w=>esc(w[0])).join('、'))+'</summary><dl>'+
  words.map(([term,k,copy])=>'<div><dt>'+esc(term)+'</dt><dd>'+esc(copy)+' '+learnButton(k,'相关指标')+'</dd></div>').join('')+'</dl></details>'
 }
-let learning={mode:'path',path:0,demo:0,key:'',filter:-1,query:'',answer:-1}
+let learning={beat:0,branch:0,txCase:0,hop:0,mode:'path',path:0,demo:0,key:'',filter:-1,query:'',answer:-1}
 const learnGroup=k=>keys.findIndex(list=>list.includes(k))
 const learnSeries=k=>D[k].restricted?'仅来源链接':labelDate(k)
 const learnTip=k=>esc(D[k].name+' · '+(D[k].restricted?'':show(k)+' · ')+learnSeries(k))
 const learnNum=n=>String(n+1).padStart(2,'0')
-const learnName=()=>learning.key?D[learning.key].name:learning.mode==='index'?'指标词典':studyPaths[learning.path].topic
+const learnName=()=>learning.key?D[learning.key].name:learning.mode==='index'?'指标词典':learning.mode==='flow'?'传导动画':studyPaths[learning.path].topic
 const learnAliases={...mkAliases,CPIAUCNS:'美国通胀 消费物价',CNTSF:'社会融资规模',CNM2:'广义货币',CNM1:'狭义货币',CNORDER:'PMI 订单',CNCPI:'中国通胀 居民消费',DFEDTARU:'美联储 加息 降息 政策利率 Fed',DFII10:'实际收益率 TIPS 美债',T10Y2Y:'倒挂 美债',VIXCLS:'恐慌指数 风险 情绪',BAMLH0A0HYM2:'信用风险 高收益债',DEXCHUS:'汇率 美元人民币 人民币升值',GOLD:'黄金 上海金 金价',DCOILWTICO:'油价',CBBTCUSD:'BTC 币价',PCOPPUSDM:'铜价',PAYEMS:'非农就业',CNLPR5:'房贷'}
 const learnFind=q=>q.toLowerCase().replace(/[\s._·/\-]/g,'')
 function learnMatches(){
@@ -156,7 +156,7 @@ function learnPath(){
  const extra=(ev>=0?button('caseOf:'+ev,'回看 '+EV[ev].day+' 政策事件 →','slim'):'')+(c.extra?learnButton(c.extra):'')+(c.ref?link(...c.ref):'')
  return '<div class="ls-grid"><section class="ls-rail box"><h2>课程目录</h2><div class="ls-toc">'+
  studyPaths.map((o,i)=>button('course:'+i,lessonIcon(i)+'<span>'+o.topic+'</span><small>'+learnNum(i)+'</small>','ls-jump',p===i)).join('')+'</div></section>'+
- '<article class="ls-read pile"><div class="ls-paper box pile">'+lessonCover(p,c)+lessonLab(p)+
+ '<article class="ls-read pile"><div class="ls-paper box pile">'+lessonCover(p,c)+([1,3,6].includes(p)?button('watchFlow:'+([1,3,6].indexOf(p)),lsGlyph('trend')+'看动画 · 降息如何影响'+txAssets[[1,3,6].indexOf(p)][0]+' ›','tx-cta'):'')+lessonLab(p)+
  '<section class="ls-steps"><h3>一步步看懂</h3><ol class="ls-thread">'+c.steps.map(([k,t,copy],i)=>'<li><details'+(i?'':' open')+'><summary>'+t+'</summary><p>'+copy+'</p></details>'+(k?learnButton(k):'')+'</li>').join('')+'</ol></section>'+
  '<aside class="ls-counter"><b>'+lsGlyph('spread')+'换个条件再想想</b><p>'+c.other+'</p></aside>'+
  (extra?'<div class="flex ls-more">'+extra+'</div>':'')+'</div>'+
@@ -177,19 +177,19 @@ function learnDetail(k){
  '<div class="callout"><b>打个比方 · 教学示例</b><p>'+esc(l.analogy)+'</p></div><h3>数字变了，说明什么？</h3><p>'+esc(l.signal)+'</p></section>'+
  '<section class="box pile ls-data"><div class="between"><h3>看板观测</h3><small>'+freq+' · '+esc(a.unit)+(points.length>1?' · 近 '+points.length+' 期':'')+'</small></div>'+view+
  '<div class="between ls-more">'+button('metric:'+k,a.restricted?'查看来源与口径 →':'完整图表与口径 →','slim')+'<span>'+source(k)+'</span></div></section></div>'+
- '<section class="box pile"><div class="between"><h2>变化怎样传下去？</h2><small>一种可能的路径</small></div><ol class="ls-chain">'+l.chain.map((x,i)=>'<li style="--order:'+i+'">'+esc(x)+'</li>').join('')+'</ol><p>'+esc(l.why)+'</p>'+
- '<aside class="ls-counter"><b>'+lsGlyph('spread')+'容易看错的地方</b><p>'+esc(l.trap)+'</p></aside></section>'+
+ txMetric(l)+
  '<div class="between"><h2>再看两个指标</h2><small>各自按观测日展示，比较前请先对齐日期</small></div><section class="half">'+l.links.map(learnRelated).join('')+'</section>'+
  (r<0?'':('<div class="between">'+button('course:'+r,'回到情景课 · '+studyPaths[r].title,'ls-link')+'</div>'))+'</article>'
 }
 function learnHome(){
  return '<header class="between ls-top">'+(learning.key?'<h2>金融课堂</h2>':'<h1>金融课堂</h1>')+
- '<div class="flex ls-mode">'+button('school:path','情景课 · '+studyPaths.length,'',!learning.key&&learning.mode==='path')+button('school:index','指标词典 · '+keys.flat().length,'',!learning.key&&learning.mode==='index')+'</div></header>'+
- (learning.key?learnDetail(learning.key):learning.mode==='index'?learnIndex():learnPath())
+ '<div class="flex ls-mode">'+button('school:path','情景课 · '+studyPaths.length,'',!learning.key&&learning.mode==='path')+button('school:flow','传导动画','',!learning.key&&learning.mode==='flow')+button('school:index','指标词典 · '+keys.flat().length,'',!learning.key&&learning.mode==='index')+'</div></header>'+
+ (learning.key?learnDetail(learning.key):learning.mode==='index'?learnIndex():learning.mode==='flow'?txView():learnPath())
 }
 function learnRoute(k,x){
- if(k==='learn'&&Object.hasOwn(LESSONS,x)){learning.key=x;page=5;return true}
- if(k==='school'&&['index','path'].includes(x)){learning.mode=x;learning.key='';page=5;return true}
+ if(k==='watchFlow'&&txAssets[+x]){learning.branch=+x;learning.beat=0;learning.txCase=0;k='school';x='flow'}
+ if(k==='learn'&&Object.hasOwn(LESSONS,x)){learning.key=x;learning.hop=0;page=5;return true}
+ if(k==='school'&&['index','path','flow'].includes(x)){learning.mode=x;learning.key='';page=5;return true}
  if(k==='course'&&studyPaths[+x]){learning.path=+x;learning.demo=0;learning.mode='path';learning.key='';learning.answer=-1;page=5;return true}
  if(k==='caseOf'&&EV[+x]){eventIdx=+x;eventK='DGS10';page=2;return true}
  if(k==='demo'&&sceneChoices[learning.path][1][+x])learning.demo=+x
@@ -200,6 +200,8 @@ function learnRoute(k,x){
 }
 // Public classroom links may only select known metric IDs or lesson numbers.
 function learnStart(){
+ if(globalThis.location?.hash==='#managers'){page=6;return}
+ if(globalThis.location?.hash==='#learn/flow')return learnRoute('school','flow')
  const match=/^#learn(?:\/([A-Z0-9_]+))?$/.exec(globalThis.location?.hash||'')
  if(globalThis.location?.hash==='#learn/index')return learnRoute('school','index')
  if(!match)return
