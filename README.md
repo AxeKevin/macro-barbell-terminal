@@ -14,11 +14,13 @@
 
 `python3 scripts/publish_briefing.py /path/to/edition.json` 仅校验。已授权的日常同步使用相同命令追加 `--publish`。命令在临时目录读取主分支，只发布当期，拒绝覆盖已有日期。发布前执行离线构建、页面测试和变更范围检查，只有公共归档与两份 HTML 可以变化。只读确认远端提交后，还需要检查线上页面的 `briefing-date`。早报日期独立于行情版本，发布早报不重新抓取行情或 13F。公开仓库历史仍可保留较早的版本。
 
+已获仓库写权限的云端任务若无法使用本地发布脚本，可在提交前核验公开内容和字段后，仅新增一个 `scripts/editions/YYYY-MM-DD.json`。该文件提交时即公开，只能包含可公开的单期对象。两种方式每次只选一种。自动构建只接收独立提交的北京当日新文件，核验后归档并发布。正常发布、同日重放、已有待处理文件或同日冲突均不得换渠道重投。无可用授权时保留上期。日常行情采集不读取待处理文件。
+
 ## 机构持仓与传导动画
 
 - [传导动画](https://axekevin.github.io/macro-barbell-terminal/#learn/flow)用同样的 25 个基点降息，对比通胀降温、衰退担忧和市场早有预期。点击任一节点查看原因、反例和指标。切换情景会保留资产和步骤。76 个词条中的逐步解释位于 `web/learn_hops.json`。
 - [机构持仓](https://axekevin.github.io/macro-barbell-terminal/#managers)列示六家机构的两期 SEC 13F，注明季末、披露日和原表。按 CUSIP、单位与期权方向合并，前五占比按本期非期权 SH 申报市值计算。已识别拆股按季度组合人工登记在 `web/managers.js`，暂停数量比较，其余原数未复权。超过 150 天的报告标为历史。机构申报无法还原个人交易。
-- `scripts/disclosures.py` 在已有行情采集批次内核对 SEC 目录。核验失败保留已核实的原表和日期。遇 403 或 429 时停止本批次 SEC 请求，部分修订需人工核对。可用环境变量 `SEC_USER_AGENT` 提供项目标识和维护者联系方式。
+- `scripts/disclosures.py` 在已有行情采集批次内核对 SEC 目录。核验失败保留已核实的原表和日期。遇 403 或 429 时停止本批次 SEC 请求，部分修订需人工核对。默认标识为项目名和公开仓库地址。可在仓库 Actions Secrets 中设置 `SEC_USER_AGENT`，按 [SEC 访问说明](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) 填入项目名和有效联系邮箱。该值只传给采集步骤，作为发往 SEC 的请求头，不写入页面和日志。自定义格式无效时停止请求。
 
 ## 金融课堂
 
@@ -38,7 +40,7 @@
 
 ## 部署
 
-GitHub Actions 的计划保留在 .github/workflows/daily_macro_sync.yml。计划抓取时间为北京时间每天 18:35 一次。推送代码只构建并发布已检查的批次，手动运行和计划任务会重新采集。GitHub 调度和 CDN 可能延迟。构建完成后同时输出 docs 和 dist。Pages 部署作业校验线上 HTML 与 JSON 的版本一致，失败时检查 Actions 日志和线上版本，不根据提交时间宣告完成。该流程不发送外部通知。
+GitHub Actions 的计划保留在 .github/workflows/daily_macro_sync.yml。计划抓取时间为北京时间每天 18:35 一次。推送代码只构建并发布已检查的批次，手动运行和计划任务会重新采集。GitHub 调度和 CDN 可能延迟。构建完成后同时输出 docs 和 dist。Pages 部署作业核对线上早报期号、实际嵌入的归档与行情批次，并逐一比对 HTML、状态和行情文件的 SHA-256。失败时检查 Actions 日志和线上内容。该流程不发送外部通知。
 
 ## 复现
 

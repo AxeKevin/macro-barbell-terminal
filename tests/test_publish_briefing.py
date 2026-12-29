@@ -81,6 +81,10 @@ class PublisherTests(unittest.TestCase):
                     (path/folder/name).write_text('market')
             if self.failure == 'code':
                 (path/'scripts'/'build_site.py').write_text('untrusted code')
+            if self.failure == 'pending':
+                pending = path/'scripts'/'editions'/f'{DAY}.json'
+                pending.parent.mkdir()
+                pending.write_text('{}')
             return b''
         self.assertEqual(cwd,self.run_dir)
         if args[0] == 'rev-parse':
@@ -181,6 +185,15 @@ class PublisherTests(unittest.TestCase):
                 self.assertEqual(self.invoke('failed'),reason)
         self.assertFalse(self.committed)
         self.assertEqual(self.pushes(),0)
+
+    def test_conflicting_or_pending_editions_are_never_republished(self):
+        self.old = [dict(issue(), different=True)]
+        self.assertEqual(self.invoke('failed'),'edition_conflict')
+        self.old = [issue(1)]
+        self.failure = 'pending'
+        self.assertEqual(self.invoke('failed'),'edition_pending')
+        self.assertEqual(self.pushes(),0)
+        self._run.assert_not_called()
 
     def test_main_advanced_before_push(self):
         self.refs = [RIVAL]

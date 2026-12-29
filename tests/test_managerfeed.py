@@ -52,6 +52,28 @@ INDEX = b'''<table><tr><td><a href="other.xml">summary</a></td><td>13F-HR</td></
  <tr><td><a href="hold.xml">hold.xml</a></td><td>INFORMATION TABLE</td></tr></table>'''
 
 
+class RequestTests(unittest.TestCase):
+    def test_default_and_configured_headers(self):
+        configured = 'Example Research research+edgar@example.org'
+        for env, expected in [({}, 'Macro Barbell Terminal (+https://github.com/AxeKevin/macro-barbell-terminal)'),
+                              ({'SEC_USER_AGENT': configured}, configured)]:
+            with self.subTest(default=not env), patch.object(sec.os, 'environ', env), \
+                    patch.object(sec, 'urlopen') as opener, patch.object(sec, '_NEXT', 0):
+                opener.return_value.__enter__.return_value.read.return_value = b'{}'
+                self.assertEqual(sec._get(ROOT), b'{}')
+                opener.assert_called_once()
+                self.assertEqual(opener.call_args.args[0].get_header('User-agent'), expected)
+
+    def test_invalid_override_never_sent(self):
+        for value in ('Example', 'Example noreply@example.org', 'Example a@users.noreply.github.com',
+                      'Example research@example.org\r\nInjected: value', '示例 research@example.org'):
+            with patch.object(sec.os, 'environ', {'SEC_USER_AGENT': value}), \
+                    patch.object(sec, 'urlopen') as opener:
+                with self.assertRaises(sec.InvalidUserAgent):
+                    sec._get(ROOT)
+                opener.assert_not_called()
+
+
 class ManagerTests(unittest.TestCase):
     def setUp(self):
         fake = patch.object(sec, '_get')

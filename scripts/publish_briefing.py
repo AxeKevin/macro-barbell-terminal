@@ -161,6 +161,27 @@ def _push(path, day, base):
     return 'published'
 
 
+def prepare_archive(path, issue, day):
+    """Both publishers use one immutable, monotonically increasing archive."""
+    if _date(issue) != day:
+        raise Refused('not_today')
+    validate(issue, day)
+    past = _read(path/ARCHIVE)
+    if not isinstance(past, list) or not 1 <= len(past) <= 30:
+        raise Refused('invalid_archive')
+    dates = [_date(item) for item in past]
+    if dates != sorted(set(dates), reverse=True) or dates[0] > day:
+        raise Refused('non_monotonic_archive')
+    for item in past:
+        validate(item, day)
+    if dates[0] == day:
+        if past[0] != issue:
+            raise Refused('edition_conflict')
+        return None
+    return json.dumps([issue]+past[:29], ensure_ascii=False,
+                      allow_nan=False, separators=(',', ':'))+'\n'
+
+
 def publish(issue, day):
     if _date(issue) != day:
         raise Refused('not_today')
@@ -170,18 +191,11 @@ def publish(issue, day):
              '--branch', 'main', '--', REPO, 'site')
         base = _head(path)
         _check_source(path)
-        past = _read(path/ARCHIVE)
-        if not isinstance(past, list):
-            raise Refused('invalid_archive')
-        dates = [_date(item) for item in past]
-        if dates != sorted(set(dates), reverse=True) or (dates and dates[0] > day):
-            raise Refused('non_monotonic_archive')
-        for item in past:
-            validate(item, day)
-        if day in dates:
+        expected = prepare_archive(path, issue, day)
+        if expected is None:
             return 'exists'
-        expected = json.dumps([issue]+past[:29], ensure_ascii=False,
-                              allow_nan=False, separators=(',', ':'))+'\n'
+        if (path/'scripts'/'editions'/f'{day}.json').exists():
+            raise Refused('edition_pending')
         _build(path, expected)
         return _push(path, day, base)
 

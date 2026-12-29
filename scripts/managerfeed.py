@@ -16,17 +16,30 @@ from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
 _ARCHIVE = 'https://www.sec.gov/Archives/edgar/data/'
-_AGENT = ('MacroBarbellTerminal/1.0 (+https://github.com/AxeKevin/macro-barbell-terminal; '
-          'AxeKevin@users.noreply.github.com)')
+DEFAULT_AGENT = 'Macro Barbell Terminal (+https://github.com/AxeKevin/macro-barbell-terminal)'
 _LOCK = threading.Lock()
 _NEXT = 0.0
 
 
+class InvalidUserAgent(ValueError):
+    """Never include a configured header in diagnostics."""
+
+
+def user_agent():
+    agent = os.environ.get('SEC_USER_AGENT', '').strip(' ')
+    if not agent:
+        return DEFAULT_AGENT
+    if (not re.fullmatch(r'[ -~]{1,512}', agent)
+            or re.search(r'no[-_.]?reply', agent, re.I)
+            or not re.search(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b', agent)):
+        raise InvalidUserAgent('Invalid SEC_USER_AGENT')
+    return agent
+
+
 def _get(url):
-    """Use a declared contact, serialize requests and stay under 3 requests/s."""
+    """Identify the project, serialize requests and stay under 3 requests/s."""
     global _NEXT
-    agent = os.environ.get('SEC_USER_AGENT', '').strip() or _AGENT
-    req = Request(url, headers={'User-Agent': agent, 'Accept-Encoding': 'identity'})
+    req = Request(url, headers={'User-Agent': user_agent(), 'Accept-Encoding': 'identity'})
     limit = 32 * 1024 * 1024
     with _LOCK:
         time.sleep(max(0, _NEXT - time.monotonic()))

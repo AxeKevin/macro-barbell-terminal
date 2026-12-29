@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
@@ -32,6 +32,9 @@ class DisclosureTests(unittest.TestCase):
         self.path = Path(folder.name) / 'test.json'
         self.old = [example(cik) for cik in feed.CIKS]
         self.path.write_text(json.dumps(self.old), encoding='utf8')
+        env = patch.object(feed.os, 'environ', {'SEC_USER_AGENT':'Example Research research@example.org'})
+        env.start()
+        self.addCleanup(env.stop)
         # Simulated failures must not emit real GitHub Actions warnings.
         warn = patch.object(feed, 'print', create=True)
         self.warn = warn.start()
@@ -45,12 +48,32 @@ class DisclosureTests(unittest.TestCase):
             with self.subTest(status=code):
                 self.fetch.reset_mock()
                 self.warn.reset_mock()
-                self.fetch.side_effect = [self.old[0], HTTPError('SEC',code,'blocked',{},None)]
+                self.fetch.side_effect = [self.old[0], HTTPError('SEC',code,'private response 192.0.2.1',{},None)]
                 feed.update(DAY,self.path)
                 self.assertEqual(self.fetch.call_count,2)
-                self.assertEqual(self.warn.call_count,len(self.old)-1)
+                self.assertEqual(self.warn.call_args_list,
+                    [call('::warning::Retaining SEC filings',feed.CIKS[1],f'HTTP {code} (batch stopped)')] +
+                    [call('::warning::Retaining SEC filings',cik,'not attempted (batch stopped)')
+                     for cik in feed.CIKS[2:]])
                 self.assertEqual(feed.read(DAY,self.path),
                     [dict(self.old[0],checked=DAY)] + [dict(r,error=True) for r in self.old[1:]])
+
+    def test_default_agent_notice_once_per_batch(self):
+        self.fetch.side_effect = self.old
+        with patch.object(feed.os, 'environ', {}):
+            feed.update(DAY,self.path)
+        self.warn.assert_called_once_with('::notice::SEC using public project name and URL. No contact email configured.')
+        self.assertEqual(self.fetch.call_count,len(self.old))
+        self.assertEqual(feed.read(DAY,self.path),[dict(r,checked=DAY) for r in self.old])
+
+    def test_invalid_override_stops_before_fetch_preserving_dates(self):
+        with patch.object(feed.os, 'environ', {'SEC_USER_AGENT':'Example research@example.org\n'}):
+            feed.update(DAY,self.path)
+        self.fetch.assert_not_called()
+        self.assertEqual(self.warn.call_args_list,
+            [call('::warning::Invalid SEC_USER_AGENT. No SEC requests attempted.')] +
+            [call('::warning::Retaining SEC filings',cik,'not attempted (batch stopped)') for cik in feed.CIKS])
+        self.assertEqual(feed.read(DAY,self.path),[dict(r,error=True) for r in self.old])
 
     def test_timeout_and_bad_totals_preserve_each_manager_until_recovered(self):
         broken = example(feed.CIKS[1])

@@ -62,18 +62,28 @@ def update(day, path=FILE):
     old = read(day,path)
     result = []
     blocked = False
+    try:
+        if managerfeed.user_agent() == managerfeed.DEFAULT_AGENT:
+            print('::notice::SEC using public project name and URL. No contact email configured.')
+    except managerfeed.InvalidUserAgent:
+        print('::warning::Invalid SEC_USER_AGENT. No SEC requests attempted.')
+        blocked = True
     for r in old:
         cik = r['cik']
+        if blocked:
+            result.append(dict(r,error=True))
+            print('::warning::Retaining SEC filings',cik,'not attempted (batch stopped)')
+            continue
         try:
-            if blocked:
-                raise RuntimeError('SEC access unavailable')
             item = managerfeed.fetch(cik, day, r)
             result.append(validate(dict(item, checked=day, error=False),cik,day))
         except Exception as exc:
+            reason = 'request or validation failed'
             if isinstance(exc,HTTPError) and exc.code in (403,429):
                 blocked = True
+                reason = 'HTTP 403 (batch stopped)' if exc.code == 403 else 'HTTP 429 (batch stopped)'
             result.append(dict(r,error=True))
-            print('::warning::Retaining SEC filings',cik,type(exc).__name__)
+            print('::warning::Retaining SEC filings',cik,reason)
     staging = None
     try:
         with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False,encoding='utf8') as tmp:
