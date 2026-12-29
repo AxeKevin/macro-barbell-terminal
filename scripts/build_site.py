@@ -2,7 +2,7 @@
 from pathlib import Path
 from datetime import date,datetime
 import base64,hashlib,json,math,re
-import refresh,usfeed,disclosures
+import refresh,usfeed,disclosures,briefing
 from fetch_macro_data import STATE,TZ
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -122,6 +122,7 @@ def build():
     if day>datetime.now(TZ).date().isoformat():raise ValueError('Future build')
     raw=metrics(day)
     managers=disclosures.read(day)
+    editions=briefing.read(datetime.now(TZ).date().isoformat())
     run=revision(day,clock['generated'],raw,managers)
     ev=events(raw)
     window=long_window(raw['DFII10']['points'],day)
@@ -130,11 +131,11 @@ def build():
         rec['points']=rec['points'][-(120 if rec['freq']=='D' else 60):]
         if rec.get('releases'):rec['releases']={d:rec['releases'][d] for d,_ in rec['points']}
     data={'meta':dict(schema='public-v3',updatedAt=run['generated'],asof=day,**run),'series':raw}
-    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'MANAGERS':managers,'LESSONS':lessons(raw),'SEALED':sealed(),'ENROLL':enrollment()}
+    front={'RUN':run,'DAY':day,'D':raw,'STATS':window,'EV':ev,'MANAGERS':managers,'BRIEFINGS':editions,'LESSONS':lessons(raw),'SEALED':sealed(),'ENROLL':enrollment()}
     inject='\n'.join('const '+k+'='+js(v)+';' for k,v in front.items())
-    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','lesson-icons','lesson-scenes','transmission','managers','learn','public'))
+    code='\n'.join(text(x+'.js') for x in ('engine','market','logic','motion','vault','device','ledger','lesson-icons','lesson-scenes','transmission','managers','briefing','learn','public'))
     if '</script' in code.lower():raise ValueError('unsafe embed')
-    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion','learn','lesson-scenes','transmission','managers'))
+    style='\n'.join(text(x+'.css') for x in ('style','public','market','ledger','motion','learn','lesson-scenes','transmission','managers','briefing'))
     style=style.replace('__CLASSROOM_WEBP__',classroom_art())
     stamp=run['version']
     html="""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -144,11 +145,12 @@ def build():
 <meta name="description" content="中美利率、通胀、资金与跨资产观察，官方数据与低频复盘。">
 <title>宏观哑铃 · 中美市场观察</title>
 <meta name="macro-version" content="__VERSION__">
+<meta name="briefing-date" content="__EDITION__">
 <style>html{color-scheme:light dark;background:light-dark(#e5eceb,#081317)}body{margin:0 auto;padding:clamp(0px,1.8vw,24px);max-width:1090px}@media(max-width:620px){body{padding:0}}</style>
 <style>"""+style+"""</style></head><body><noscript>启用 JavaScript 查看市场图谱或访问 <a href="./macro_dashboard_data.json">原始数据</a>。</noscript>
 <main id="jbdesk"></main><script>(function(){"use strict";
 """+inject+'\n'+code+'\n})();</script></body></html>\n'
-    html=html.replace("__VERSION__",stamp)
+    html=html.replace("__VERSION__",stamp,1).replace("__EDITION__",editions[0]["date"],1)
     script=html.split('<script>')[1].split('</script>')[0]
     html=html.replace('__CSP__',base64.b64encode(hashlib.sha256(script.encode()).digest()).decode('ascii'))
     files={'index.html':html,'macro_dashboard_data.json':js(data)+'\n','status.json':js(data['meta'])+'\n','.nojekyll':''}

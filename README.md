@@ -6,6 +6,20 @@
 
 「我的持仓」页签使用浏览器 Web Crypto 在本机解密。公开快照只带密文，不向服务器发送查看密码或解密结果，不持久保存明文口令或持仓。切换栏目保留当前会话。后台或闲置五分钟后隐藏持仓，未设置免密时需重新验证。仅在本人信任的 HTTPS 原站输入专用随机密码。日期未确认时以收件日归档。未见、数量增加、数量减少均为相邻快照观察，无法据此还原成交、分红或投资回报。
 
+## 全球要闻早报
+
+[最新一期](https://axekevin.github.io/macro-barbell-terminal/#briefing)按北京时间 09:30 截止，包含速读、金融与科技等四领域新闻、12 项独立的历史行情、后续观察和覆盖说明。可以筛选领域、展开全文、选择日期。页面最多展示近 30 期，单期地址为 `#briefing/YYYY-MM-DD`。使用 `?edition=YYYY-MM-DD#briefing` 可以在新一期发布后绕开先前缓存。未核实的点位与涨跌留空。
+
+每日任务只将公开来源整理为单个 JSON 对象。请勿复制聊天记录、用户偏好、个人持仓或其他私人内容。使用 `scripts/input/briefings.json` 内的一期作为格式示例，校验规则见 `scripts/briefing.py`。新闻包含标题、分类、时间、署名、事实、可能影响和原文直链。行情行依次为代码、名称、带单位的读数、变动、观测日期、来源名及链接。缺失值用 JSON null。期号、来源及第一项至最后一项顺序均需核对。
+
+`python3 scripts/publish_briefing.py /path/to/edition.json` 仅校验。已授权的日常同步使用相同命令追加 `--publish`。命令在临时目录读取主分支，只发布当期，拒绝覆盖已有日期。发布前执行离线构建、页面测试和变更范围检查，只有公共归档与两份 HTML 可以变化。只读确认远端提交后，还需要检查线上页面的 `briefing-date`。早报日期独立于行情版本，发布早报不重新抓取行情或 13F。公开仓库历史仍可保留较早的版本。
+
+## 机构持仓与传导动画
+
+- [传导动画](https://axekevin.github.io/macro-barbell-terminal/#learn/flow)用同样的 25 个基点降息，对比通胀降温、衰退担忧和市场早有预期。点击任一节点查看原因、反例和指标。切换情景会保留资产和步骤。76 个词条中的逐步解释位于 `web/learn_hops.json`。
+- [机构持仓](https://axekevin.github.io/macro-barbell-terminal/#managers)列示六家机构的两期 SEC 13F，注明季末、披露日和原表。按 CUSIP、单位与期权方向合并，前五占比按本期非期权 SH 申报市值计算。已识别拆股按季度组合人工登记在 `web/managers.js`，暂停数量比较，其余原数未复权。超过 150 天的报告标为历史。机构申报无法还原个人交易。
+- `scripts/disclosures.py` 在已有行情采集批次内核对 SEC 目录。核验失败保留已核实的原表和日期。遇 403 或 429 时停止本批次 SEC 请求，部分修订需人工核对。可用环境变量 `SEC_USER_AGENT` 提供项目标识和维护者联系方式。
+
 ## 金融课堂
 
 - [9 节情景课](https://axekevin.github.io/macro-barbell-terminal/#learn)从物价、利率和企业订单讲到红利、风险与跨境 ETF。每节配有插画、可切换的互动图解、分步讲解、可跳转的指标、基础词、反例和自测。例题数字均为假设，政策事件单独链接。
@@ -36,6 +50,8 @@ uv run --no-project --python 3.11 --with-requirements requirements.txt python sc
 uv run --no-project --python 3.11 python scripts/build_site.py
 uv run --no-project --python 3.11 python -m unittest discover -s tests
 node tests/public.cjs
+node tests/vault.cjs
+diff -rq docs dist
 ```
 
 源码仅用白名单字段构建。请勿向仓库添加实际资金、个人交易明细、截图或密钥。

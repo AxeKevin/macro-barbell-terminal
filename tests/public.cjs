@@ -16,10 +16,14 @@ for(const k of ['SP500','CBBTCUSD','BAMLH0A0HYM2']){
  assert(data.series[k].restricted)
 }
 const script=html.split('<script>')[1].split('</script>')[0]
-function boot(hash='',test){
- const inputs=[],results={innerHTML:''}
+function boot(hash='',test,seed){
+ const inputs=[],changes=[],results={innerHTML:''}
  const root={clientWidth:390,innerHTML:'',
-   addEventListener(type,fn){if(type==='input')inputs.push(fn)},
+   addEventListener(type,fn){
+     if(type==='input')inputs.push(fn)
+     if(type==='change')changes.push(fn)
+   },
+   change(id,value){for(const fn of changes)fn({target:{id,value,dataset:{}}})},
    querySelector(q){return q==='#mf-results'?results:null},
    search(value){
      results.innerHTML=''
@@ -34,8 +38,10 @@ function boot(hash='',test){
      assert.equal(timers.size,1)
      const [fn]=timers;timers.delete(fn);fn()
    }})
- const program=test?script.replace(/\}\)\(\);\s*$/,()=>';('+test.toString()+')();})();'):script
- if(test)assert.ok(program!==script,'UI test function was not injected')
+ const source=seed?script.replace(/^briefStart\(\)/m,()=>';('+seed.toString()+')();briefStart()'):script
+ if(seed)assert.ok(source!==script,'Fixture was not injected before startup')
+ const program=test?source.replace(/\}\)\(\);\s*$/,()=>';('+test.toString()+')();})();'):source
+ if(test)assert.ok(program!==source,'UI test function was not injected')
  vm.runInContext(program,context)
  assert.equal(timers.size,0)
  return root.innerHTML
@@ -46,8 +52,89 @@ for(const [hash,marker] of [
  ['#learn/flow','class="tx-map"'],['#learn/GOLD','data-go="metric:GOLD"'],
  ['#learn/index','id="ls-query"'],['#learn/2','data-go="watchFlow:0"'],
  ['#managers','id="mf-search"'],['#learn/UNKNOWN','class="pubspark"'],
- ['#managers/1','class="pubspark"']
+ ['#managers/1','class="pubspark"'],['#briefing','id="br-issue"'],
+ ['#briefing/3999-12-31','class="pubspark"']
 ])assert.ok(boot(hash).includes(marker),hash)
+// Keep the published issue intact and add a synthetic archive only in this VM.
+function twoIssues(){
+ const latest=BRIEFINGS[0]
+ const archived={...latest,date:'2001-01-01',highlights:['测试期 <旧>'],
+   stories:[{by:'机构',fact:'测试事实',why:'测试影响',time:'01-01 09:00',sources:[['来源','https://example.org/source']],topics:['金融'],title:'上期要闻'}]}
+ BRIEFINGS.splice(1,BRIEFINGS.length-1,archived)
+}
+assert.match(boot('#briefing/2001-01-01',null,twoIssues),/测试期 &lt;旧&gt;/)
+boot('',function checkBriefing(){
+ const [latest,archived]=BRIEFINGS
+ const go=action=>{
+   assert.ok(ROOT.innerHTML.includes('data-go="'+action+'"'),action)
+   route(action,'button')
+   assert.doesNotMatch(ROOT.innerHTML,/undefined|NaN|Infinity|\[object Object\]/)
+ }
+ const issue=i=>{
+   assert.equal(page,7)
+   assert.deepEqual(briefState,{index:i,topic:'全部',open:1})
+   assert.ok(ROOT.innerHTML.includes('<option value="'+i+'" selected>'+BRIEFINGS[i].date))
+   assert.ok(ROOT.innerHTML.includes(BRIEFINGS[i].date+' 09:30 · 北京时间'))
+   for(const line of BRIEFINGS[i].highlights)assert.ok(ROOT.innerHTML.includes(esc(line)))
+ }
+ const source=(fragment,name,url)=>{
+   assert.match(url,/^https:\/\//)
+   assert.ok(fragment.includes('href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)),name)
+ }
+ assert.match(ROOT.innerHTML,/data-go="page:7" class="tx-card br-card"/)
+ go('page:7');issue(0)
+ assert.match(ROOT.innerHTML,/disabled>下一期/)
+ assert.equal(latest.markets.length,12)
+ const quotes=ROOT.innerHTML.split('<div class="br-quote">').slice(1)
+ assert.equal(quotes.length,12)
+ for(const [i,[,name,value,delta,day,label,url]] of latest.markets.entries()){
+   const quote=quotes[i]
+   for(const text of [name,value||'待核',delta||(value?'涨跌待核':'暂无读数')])assert.ok(quote.includes(esc(text)),name)
+   if(day)assert.ok(quote.includes('datetime="'+day+'"'))
+   if(url)source(quote,label,url)
+   else assert.match(quote,/来源待核/)
+ }
+ for(const [copy,name,url] of latest.watch){
+   assert.ok(ROOT.innerHTML.includes(esc(copy)))
+   source(ROOT.innerHTML,name,url)
+ }
+ for(const topic of ['全部','金融','科技','政治','军事']){
+   go('brTopic:'+topic)
+   const rows=latest.stories.map((s,i)=>[s,i]).filter(([s])=>topic==='全部'||s.topics.includes(topic))
+   assert.equal(briefState.topic,topic)
+   assert.equal(briefState.open,rows.length?1<<rows[0][1]:0)
+   assert.deepEqual(Array.from(ROOT.innerHTML.matchAll(/data-go="brStory:(\d+)"/g),m=>+m[1]),rows.map(([,i])=>i))
+   if(!rows.length)continue
+   go('brStory:'+rows[0][1])
+   assert.doesNotMatch(ROOT.innerHTML,/br-story-body|aria-expanded="true"/)
+   go('brAll')
+   const cards=ROOT.innerHTML.split('<article class="br-story br-expanded">').slice(1)
+   assert.equal(cards.length,rows.length)
+   for(const [i,[s]] of rows.entries()){
+     const card=cards[i].split('</article>')[0]
+     assert.match(card,/aria-expanded="true"/)
+     for(const text of [s.title,s.time,s.fact,s.why,s.by])assert.ok(card.includes(esc(text)),s.title)
+     assert.ok(s.sources.length)
+     for(const [name,url] of s.sources)source(card,name,url)
+   }
+   go('brAll');assert.equal(briefState.open,0)
+   assert.doesNotMatch(ROOT.innerHTML,/br-story-body/)
+ }
+ go('brDate:1');issue(1)
+ assert.match(ROOT.innerHTML,/disabled>上一期/)
+ assert.ok(ROOT.innerHTML.includes(archived.stories[0].title))
+ go('brTopic:科技');assert.match(ROOT.innerHTML,/class="br-empty"/)
+ assert.doesNotMatch(ROOT.innerHTML,/data-go="brAll"|data-go="brStory:/)
+ go('brDate:0');issue(0)
+ ROOT.change('br-issue','1');issue(1)
+ go('brTopic:金融');go('brStory:0')
+ const saved={...briefState}
+ go('page:5');go('return')
+ assert.deepEqual(briefState,saved)
+ assert.match(ROOT.innerHTML,/data-go="brStory:0" aria-expanded="false"/)
+ go('return');assert.equal(page,0)
+ go('page:7');issue(0)
+},twoIssues)
 function check(){
  const verify=()=>{assert.doesNotMatch(ROOT.innerHTML,/undefined|NaN|Infinity|\[object Object\]/);assert.ok(ROOT.innerHTML.length>400)}
  const go=action=>{
