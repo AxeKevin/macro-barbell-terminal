@@ -1,1 +1,1 @@
-{"schema":"public-v3","updatedAt":"2026-12-31 01:57:23","asof":"2026-12-31","version":"a0db787917c0","generated":"2026-12-31 01:57:23","processed":73,"restricted":3,"lagging":4,"failed":0,"signal":"按周复核","watch":"VIX 暂未触及示例观察值。保留原有节奏，结合国内订单、利率和融资变化再看有无调整必要。"}
+{"schema":"public-v3","updatedAt":"2027-01-01 02:05:54","asof":"2027-01-01","version":"e994d6fe5ef1","generated":"2027-01-01 02:05:54","processed":73,"restricted":3,"lagging":12,"failed":9,"signal":"按周复核","watch":"VIX 暂未触及示例观察值。保留原有节奏，结合国内订单、利率和融资变化再看有无调整必要。"}
