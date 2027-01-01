@@ -1,0 +1,324 @@
+{
+  "date": "2027-01-01",
+  "highlights": [
+    "中国金融法等三项金融法律获通过，沪深交易所明确部分LOF终止上市机制。",
+    "美国10年期国债收益率上升15bp至5.21%，汽车和铜进口政策进一步收紧。",
+    "AI网络安全进入公共服务实战，弗吉尼亚州宣布紧急状态，Vercel更新加密迁移状态。"
+  ],
+  "markets": [
+    [
+      "CSI300",
+      "沪深300",
+      "3,985.80 点",
+      "+0.89%",
+      "2026-12-31",
+      "中证指数",
+      "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000300&startDate=20261230&endDate=20261231"
+    ],
+    [
+      "H30269",
+      "中证红利低波动 H30269",
+      "11,481.98 点",
+      "−1.05%",
+      "2026-12-31",
+      "中证指数",
+      "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H30269&startDate=20261230&endDate=20261231"
+    ],
+    [
+      "CN10Y",
+      "中国10年期国债收益率",
+      "1.5641%",
+      "+0.52bp",
+      "2026-12-31",
+      "中债",
+      "https://yield.chinabond.com.cn/cbweb-pbc-web/pbc/historyQuery?endDate=2026-12-31&gjqx=0&locale=cn_ZH&qxId=ycqx&startDate=2026-12-30"
+    ],
+    [
+      "USDCNY",
+      "在岸美元兑人民币中间价",
+      "6.6988 元/美元",
+      "−0.0010元",
+      "2026-12-31",
+      "中国外汇交易中心",
+      "https://www.chinamoney.com.cn/ags/ms/cm-u-bk-ccpr/CcprHisNew?startDate=2026-12-30&endDate=2026-12-31&currency=USD/CNY"
+    ],
+    [
+      "SPX",
+      "标普500",
+      "7,265.61 点",
+      "−0.90%",
+      "2026-12-31",
+      "Cboe",
+      "https://www.cboe.com/data/quotes/spx/multiple"
+    ],
+    [
+      "NDX",
+      "纳斯达克100",
+      "27,264.36 点",
+      "−1.06%",
+      "2026-12-31",
+      "Nasdaq（前收经FRED核对）",
+      "https://indexes.nasdaqomx.com/Index/Overview/NDX"
+    ],
+    [
+      "US10Y",
+      "美国10年期国债收益率",
+      "5.21%",
+      "+15bp",
+      "2026-12-31",
+      "美国财政部",
+      "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv"
+    ],
+    [
+      "VIX",
+      "VIX",
+      "17.69 点",
+      "+5.17%",
+      "2026-12-31",
+      "Cboe",
+      "https://www.cboe.com/data/quotes/vix/multiple"
+    ],
+    [
+      "GOLD",
+      "黄金现货 LBMA PM",
+      "3,553.15 美元/金衡盎司",
+      "−0.58%",
+      "2026-12-30",
+      "iShares 披露的LBMA金价",
+      "https://www.ishares.com/us/products/306979/ishares"
+    ],
+    [
+      "WTI",
+      "WTI 库欣现货",
+      "80.90 美元/桶",
+      "−1.84%",
+      "2026-12-29",
+      "EIA",
+      "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RWTC&f=D"
+    ],
+    [
+      "BTC",
+      "比特币 CME CF BRR",
+      "50,267.14 美元/枚",
+      "+2.82%",
+      "2026-12-31",
+      "CF Benchmarks",
+      "https://www.cfbenchmarks.com/data/indices/BRR"
+    ],
+    [
+      "DXY",
+      "ICE美元指数 DXY",
+      null,
+      null,
+      null,
+      "ICE",
+      "https://www.ice.com/fixed-income-data-services/index-solutions/currency-indices"
+    ]
+  ],
+  "stories": [
+    {
+      "topics": [
+        "金融",
+        "政治"
+      ],
+      "title": "中国通过金融法等三项金融法律",
+      "time": "12月31日19:28（金融法主席令政府网刊发）",
+      "by": "全国人大常委会",
+      "fact": "表决通过金融法、新修订的银行业监督管理法及修改中国人民银行法的决定，均自2027年4月1日起施行。",
+      "why": "统一金融监管规则，强化宏观审慎管理及投资者保护，对银行和金融机构长期经营具有制度影响。",
+      "sources": [
+        [
+          "金融法主席令",
+          "https://www.gov.cn/yaowen/liebiao/202612/content_7090259.htm"
+        ],
+        [
+          "会议通稿",
+          "https://www.forestry.gov.cn/lyj/1/szxx/20261231/703027.html"
+        ],
+        [
+          "三法解读",
+          "https://jrj.beijing.gov.cn/jrgzdt/202612/t20261231_5031729.html"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "政治",
+        "金融"
+      ],
+      "title": "美国签署联网汽车安全法并提高加拿大汽车关税",
+      "time": "12月31日23:00、1月1日05:36（白宫发布）",
+      "by": "美国白宫",
+      "fact": "白宫确认总统30日签署H.R.8730，限制包括中国在内的特定国家相关联网汽车及软硬件进入美国市场，限制原则上延续15年且可延长；31日另签署公告，将加拿大乘用车关税由25%提高至35%，核心零部件适用35%，符合USMCA的产品仅就非美国成分征税；新税率待商务部公告后生效。",
+      "why": "汽车供应链的市场准入与成本压力进一步上升，生效细则仍需关注。",
+      "sources": [
+        [
+          "白宫签署公告",
+          "https://www.whitehouse.gov/briefings-statements/2026/12/president-trump-signed-7-congressional-bills-into-law/"
+        ],
+        [
+          "法案终稿",
+          "https://www.govinfo.gov/app/details/BILLS-119hr8730enr"
+        ],
+        [
+          "汽车关税公告说明",
+          "https://www.whitehouse.gov/fact-sheets/2026/12/fact-sheet-president-donald-j-trump-takes-action-to-bolster-the-american-automobile-sector-by-increasing-tariffs-on-canadian-passenger-vehicles-and-core-automobile-parts/"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "金融"
+      ],
+      "title": "沪深交易所明确部分LOF终止上市安排",
+      "time": "12月31日（交易所公告日，上交所页面19:04生成）",
+      "by": "上海证券交易所、深圳证券交易所",
+      "fact": "新规2027年1月11日起施行。QDII LOF须在过渡期内终止上市，上交所最后期限为2028年6月30日；深交所范围还包括商品期货LOF。连续60个交易日场内资产净值低于1000万元的LOF也须终止上市。",
+      "why": "需区分LOF和ETF；终止上市不等于基金清盘，场内流动性与申赎安排值得关注。",
+      "sources": [
+        [
+          "上交所说明",
+          "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20261231_10843076.shtml"
+        ],
+        [
+          "深交所说明",
+          "https://www.szse.cn/aboutus/trends/news/t20261231_624611.html"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "科技",
+        "政治"
+      ],
+      "title": "弗吉尼亚州因持续网络攻击宣布紧急状态",
+      "time": "1月1日05:49前（英文媒体已报道，州政府未标时分）",
+      "by": "弗吉尼亚州州长办公室",
+      "fact": "州长签署第27号行政令，启动紧急采购、网络防御和恢复，并动员国民警卫队支援。州政府称AI正在显著提高攻击速度和规模，具体事件影响仍待调查。",
+      "why": "AI安全风险已涉及公共服务连续性，企业应重视身份权限与异常行为监测。",
+      "sources": [
+        [
+          "州政府原文",
+          "https://www.governor.virginia.gov/newsroom/news-releases/2026/december-releases/name-1131771-en.html"
+        ],
+        [
+          "The Information",
+          "https://www.theinformation.com/briefings/virginia-declares-state-emergency-ongoing-cyberattacks-ai"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "金融"
+      ],
+      "title": "美国初请失业金人数升至18.8万",
+      "time": "12月31日21:30（例行数据首发）",
+      "by": "美国劳工部",
+      "fact": "截至12月26日当周，季调初请18.8万人，较修订后的前周增加6000；截至12月19日当周续请163.7万人，减少1000。据路透社，多个州申领系统受到网络攻击影响，需留意数据偏差。",
+      "why": "就业指标仍有韧性，但受申报积压影响，单周数据不足以确认趋势。",
+      "sources": [
+        [
+          "劳工部周报PDF",
+          "https://www.dol.gov/ui/data.pdf"
+        ],
+        [
+          "路透社报道",
+          "https://www.investing.com/news/economic-indicators/us-weekly-jobless-claims-edged-up-last-week-5108778"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "科技"
+      ],
+      "title": "Vercel公布针对加密算法新指引的实施状态",
+      "time": "12月31日09:41（博客实质更新）；11:46（负责人确认）",
+      "by": "Malte Ubl、Guillermo Rauch",
+      "fact": "Vercel更新说明，托管TLS证书自12月4日起采用P-384作为过渡方案，现有托管环境默认使用混合后量子密钥交换，OIDC签名正在向ML-DSA迁移。",
+      "why": "新增的算法迁移信息有助于开发团队审视依赖和身份验证方案；厂商披露不等于独立安全审计。",
+      "sources": [
+        [
+          "Vercel技术博客",
+          "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography"
+        ],
+        [
+          "负责人原帖",
+          "https://x.com/rauchg/status/2138481898263556439"
+        ],
+        [
+          "NIST迁移指引",
+          "https://www.nist.gov/news-events/news/2026/12/accelerating-cryptographic-algorithm-transition-timelines"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "军事",
+        "政治"
+      ],
+      "title": "俄乌开启新年短期停火并再次交换被俘人员",
+      "time": "12月31日18:34（乌政府公布第四阶段交换）",
+      "by": "乌克兰内阁、国防部",
+      "fact": "乌方确认第四阶段有350名被俘军人返国；美联社报道双方当天开启48小时新年停火并互换人员。双方互指违反停火，尚无持久停战协议。",
+      "why": "交换落实是有限进展，能源设施与地区供应链风险仍取决于停火实际执行。",
+      "sources": [
+        [
+          "乌克兰内阁公告",
+          "https://www.kmu.gov.ua/en/news/shche-350-nashykh-zakhysnykiv-vdoma-serhii-koretskyi"
+        ],
+        [
+          "乌克兰国防部",
+          "https://mod.gov.ua/en/news/major-pow-exchange-another-350-ukrainian-defenders-return-home-ahead-of-the-new-year"
+        ],
+        [
+          "美联社报道",
+          "https://apnews.com/article/bd174b4676c52a669054ea42af13f14a"
+        ],
+        [
+          "路透社报道",
+          "https://www.reuters.com/world/europe/russia-accuses-ukraine-violating-new-year-truce-700-pows-are-exchanged-2026-12-31/"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "金融",
+        "政治"
+      ],
+      "title": "美国公布精炼铜分阶段加征关税公告",
+      "time": "12月31日10:39（白宫刊发）",
+      "by": "美国白宫",
+      "fact": "总统公告规定，精炼铜及部分铜合金进口自北京时间1月1日13:01起加征15%关税，2028年1月1日起提高至30%。截至本期截止，新税率尚未开始实施。",
+      "why": "铜是电网、数据中心和工业的重要材料，需观察区域价格差和下游成本传导。",
+      "sources": [
+        [
+          "白宫公告",
+          "https://www.whitehouse.gov/presidential-actions/2026/12/further-strengthening-actions-taken-to-adjust-imports-of-copper-into-the-united-states/"
+        ]
+      ]
+    }
+  ],
+  "watch": [
+    [
+      "1月8日21:30（北京时间）美国公布12月就业报告，关注非农就业及失业率。",
+      "美国劳工统计局",
+      "https://www.bls.gov/schedule/2027/01_sched.htm"
+    ],
+    [
+      "1月11日沪深交易所LOF新规生效，观察基金管理人过渡期及申赎公告。",
+      "上交所",
+      "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20261231_10843076.shtml"
+    ]
+  ],
+  "coverage": [
+    "窗口为北京时间12月31日09:30之后至1月1日09:30，含截止时刻。行情按市场当地观测日列示；元旦中美主要股票交易所休市，12月31日为最近交易日。",
+    "美国金融核对美联储、纽约联储、财政部和国债拍卖、BLS、BEA、人口普查局日历与发布，劳工部周报、SEC EDGAR四类申报、CFTC及SPY基金页；13F与COT存在披露滞后。",
+    "中国核对央行、财政部、统计局、外汇局、证监会、沪深交易所、中证指数及基金公司入口。",
+    "美国科技核对OpenAI/Codex、Anthropic、Google、Meta、GitHub、苹果、Cursor、Replit、Vercel、NVIDIA、AMD、Intel、DeepSeek、通义及机器人等发布页；补查路透、The Information、TechCrunch、The Verge。未核实窗口内新通用模型正式发布。",
+    "follow-builders三源生成于12月31日14:29至14:30，距截止约19小时；X有窗口内原帖，播客无窗口内新单集，博客为空。已用官方发布和英文报道补查美东白天及盘后。",
+    "国际金融核对日本央行、英国央行、IMF、EIA、IEA、LBMA、世界黄金协会；欧央行、OPEC页面访问受限。政治核对白宫、Federal Register、USTR、OFAC、外交部等。",
+    "军事核查乌克兰政府、联合国、北约、IMO及美联社、路透；美国国防部门、CENTCOM、INDOPACOM、UKMTO、俄罗斯官网部分访问受限，中东能源冲突线索未充分核实。",
+    "部分科技与政治来源访问受限，包括AWS、xAI、特斯拉、博通、台积电、ASML、美国国务院、BIS及国会页面，已搜索补查，未保证完整覆盖。",
+    "DXY缺官方收盘读数；LBMA年末无PM拍卖，沿用12月30日基准；EIA现货仅更新至29日，CME最新结算未核实。NDX涨跌用Nasdaq点位和FRED上日收盘复算，官网显示变动不一致。"
+  ]
+}
