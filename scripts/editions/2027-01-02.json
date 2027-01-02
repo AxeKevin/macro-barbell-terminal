@@ -1,0 +1,255 @@
+{
+  "date": "2027-01-02",
+  "highlights": [
+    "美以恢复对伊朗军事行动，中东能源供应和航运风险再度上升。",
+    "纽约州前沿AI安全法生效，重大安全事件须在72小时内报告；Arcee发布两款开放权重基础模型。",
+    "中国车企披露全年交付成绩，美国精炼铜进口15%新关税开始实施。"
+  ],
+  "markets": [
+    [
+      "CSI300",
+      "沪深300",
+      "3,985.80 点",
+      "+0.89%",
+      "2026-12-31",
+      "中证指数",
+      "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000300&startDate=20261230&endDate=20261231"
+    ],
+    [
+      "H30269",
+      "中证红利低波动 H30269",
+      "11,481.98 点",
+      "−1.05%",
+      "2026-12-31",
+      "中证指数",
+      "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H30269&startDate=20261230&endDate=20261231"
+    ],
+    [
+      "CN10Y",
+      "中国10年期国债收益率",
+      "1.5641%",
+      "+0.52bp",
+      "2026-12-31",
+      "中债",
+      "https://yield.chinabond.com.cn/cbweb-pbc-web/pbc/historyQuery?endDate=2026-12-31&gjqx=0&locale=cn_ZH&qxId=ycqx&startDate=2026-12-30"
+    ],
+    [
+      "USDCNY",
+      "在岸美元兑人民币中间价",
+      "6.6988 元/美元",
+      "−0.0010元",
+      "2026-12-31",
+      "中国外汇交易中心",
+      "https://www.chinamoney.com.cn/ags/ms/cm-u-bk-ccpr/CcprHisNew?startDate=2026-12-30&endDate=2026-12-31&currency=USD/CNY"
+    ],
+    [
+      "SPX",
+      "标普500",
+      "7,265.61 点",
+      "−0.90%",
+      "2026-12-31",
+      "Cboe（标普500）",
+      "https://cdn.cboe.com/api/global/us_indices/daily_prices/SPX_History.csv"
+    ],
+    [
+      "NDX",
+      "纳斯达克100",
+      "27,264.36 点",
+      "−1.06%",
+      "2026-12-31",
+      "FRED（Nasdaq数据）",
+      "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQ100"
+    ],
+    [
+      "US10Y",
+      "美国10年期国债收益率",
+      "5.21%",
+      "+15bp",
+      "2026-12-31",
+      "美国财政部",
+      "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv"
+    ],
+    [
+      "VIX",
+      "VIX",
+      "17.69 点",
+      "+5.17%",
+      "2026-12-31",
+      "Cboe",
+      "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+    ],
+    [
+      "GOLD",
+      "黄金现货 LBMA PM",
+      "3,553.15 美元/金衡盎司",
+      "−0.58%",
+      "2026-12-30",
+      "iShares 披露的LBMA金价",
+      "https://www.ishares.com/us/products/306979/ishares"
+    ],
+    [
+      "WTI",
+      "WTI 库欣现货",
+      "80.90 美元/桶",
+      "−1.84%",
+      "2026-12-29",
+      "EIA",
+      "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RWTC&f=D"
+    ],
+    [
+      "BTC",
+      "比特币 CME CF BRR",
+      "48,963.78 美元/枚",
+      "−2.59%",
+      "2027-01-01",
+      "CF Benchmarks",
+      "https://www.cfbenchmarks.com/data/indices/BRR"
+    ],
+    [
+      "DXY",
+      "ICE美元指数 DXY",
+      null,
+      null,
+      null,
+      "ICE",
+      "https://www.ice.com/fixed-income-data-services/index-solutions/currency-indices"
+    ]
+  ],
+  "stories": [
+    {
+      "topics": [
+        "军事",
+        "政治"
+      ],
+      "title": "美以恢复对伊朗军事行动",
+      "time": "1月2日早间（北京时间，军方声明未标时分）",
+      "by": "以色列国防军、美国总统",
+      "fact": "以军发布声明确认与美军展开新一轮联合军事行动，美总统亦公开确认；路透社与美联社交叉报道。伊朗方面称已回应，影响范围仍待独立核实。",
+      "why": "霍尔木兹海峡附近的航运、原油供应以及由此产生的通胀压力值得观察；休市行情不能反映这轮新变化。",
+      "sources": [
+        [
+          "以军声明",
+          "https://www.idf.il/en/mini-sites/iran-israel-war-2027/idf-us-military-launch-joint-operation-against-the-iranian-terror-regime/"
+        ],
+        [
+          "路透社",
+          "https://www.reuters.com/world/europe/iran-renews-threats-hit-global-economy-if-us-strikes-again-2027-01-01/"
+        ],
+        [
+          "美联社",
+          "https://apnews.com/article/3a8d6e7932bd765ac519cd7775c17223"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "科技",
+        "政治"
+      ],
+      "title": "纽约州RAISE法正式生效",
+      "time": "1月2日04:33（州金融服务部门发布稿分发时间）",
+      "by": "纽约州州长办公室、州金融服务部",
+      "fact": "前沿AI开发商须遵守安全、透明度和重大事故报告规定，重大事故原则上须在72小时内报告。州官网列出OpenAI、Anthropic、Google、Meta、微软及SpaceX六家已登记的大型开发商。",
+      "why": "前沿模型的事故响应、可追溯性和风险控制开始成为明确合规义务。",
+      "sources": [
+        [
+          "纽约州州长公告",
+          "https://www.governor.ny.gov/news/governor-hochul-holds-ai-developers-accountable-new-yorks-nation-leading-raise-act-now-effect"
+        ],
+        [
+          "州金融服务部",
+          "https://www.dfs.ny.gov/digit/public-reporting"
+        ],
+        [
+          "州部门发布稿",
+          "https://www.einnews.com/pr_news/966098595/governor-hochul-holds-ai-developers-accountable-as-new-york-s-nation-leading-raise-act-now-in-effect"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "科技"
+      ],
+      "title": "Arcee发布Neo系列开放权重基础模型",
+      "time": "1月2日01:00（官方博客发布时间）",
+      "by": "Arcee AI Team",
+      "fact": "Neo-Flash-Base拥有4260亿总参数；Neo-Lite-Base为2060亿参数。公司称Flash通过循环层提升计算效率，Lite训练使用65万亿token。两款均为基础模型，并非完整对话产品，模型权重已公开。",
+      "why": "开放权重和稀疏架构为低成本推理与行业模型训练提供新选择，但实际部署成本与智能体可靠性仍待独立验证。",
+      "sources": [
+        [
+          "Arcee官方博客",
+          "https://www.arcee.ai/blog/introducing-neo-flash-base-and-neo-lite-base"
+        ],
+        [
+          "Neo-Flash模型卡",
+          "https://huggingface.co/arcee-ai/Neo-Flash-Base"
+        ],
+        [
+          "Neo-Lite模型卡",
+          "https://huggingface.co/arcee-ai/Neo-Lite-Base"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "金融",
+        "科技"
+      ],
+      "title": "中国新能源车企公布2026全年交付成绩",
+      "time": "1月1日10:11、12:30（理想、蔚来公告时间）",
+      "by": "理想汽车、蔚来",
+      "fact": "理想12月交付41,553辆，全年409,264辆；蔚来12月交付35,581辆，全年404,451辆，同比增长24.1%，四季度104,150辆，高于指引上限。",
+      "why": "交付规模与增长分化提示车企竞争进入产品结构、利润及智能化落地的综合比拼。",
+      "sources": [
+        [
+          "理想投资者关系公告",
+          "https://ir.lixiang.com/zh-hans/news-releases/news-release-details/li-auto-inc-december-2026-delivery-update"
+        ],
+        [
+          "蔚来公司公告",
+          "https://www.globenewswire.com/news-release/2027/01/01/3428966/0/en/nio-inc-provides-december-fourth-quarter-and-full-year-2026-delivery-update.html"
+        ]
+      ]
+    },
+    {
+      "topics": [
+        "金融",
+        "政治"
+      ],
+      "title": "美国精炼铜进口15%关税生效",
+      "time": "1月1日13:01（公告规定生效时间）",
+      "by": "美国白宫",
+      "fact": "此前公布的总统公告规定，特定精炼铜及铜合金进口自美东1月1日00:01起适用15%关税；本窗口内由已公告变为正式生效。",
+      "why": "铜是电网、工业与算力基础设施的关键投入，区域价格差与进口成本传导需继续核查。",
+      "sources": [
+        [
+          "白宫公告",
+          "https://www.whitehouse.gov/presidential-actions/2026/12/further-strengthening-actions-taken-to-adjust-imports-of-copper-into-the-united-states/"
+        ]
+      ]
+    }
+  ],
+  "watch": [
+    [
+      "1月8日21:30（北京时间）美国劳工统计局公布12月就业报告，关注非农就业及失业率。",
+      "美国劳工统计局",
+      "https://www.bls.gov/schedule/2027/01_sched.htm"
+    ],
+    [
+      "关注霍尔木兹海峡通航情况及原油、黄金、国债市场恢复交易后的正式价格。",
+      "以军公告",
+      "https://www.idf.il/en/mini-sites/iran-israel-war-2027/idf-us-military-launch-joint-operation-against-the-iranian-terror-regime/"
+    ]
+  ],
+  "coverage": [
+    "窗口为北京时间1月1日09:30之后至1月2日09:30（UTC+8）。元旦中美主要股债市场休市，快照沿用最后正式观测日；比特币基准更新至1月1日。",
+    "美国金融核查美联储、纽约联储、财政部及国债拍卖、BLS、BEA、人口普查局日历和发布、SEC四类申报、CFTC及SPY基金页。13F及COT有披露滞后；未核实窗口内重大新增数据。",
+    "美国科技核查OpenAI/Codex、Anthropic、Google、Meta、GitHub、苹果、Cursor、Replit、Vercel、NVIDIA、AMD、Intel等发布页，并补查英文报道和Arcee原文；Grok 5主要发布早于窗口。",
+    "中国核查央行、财政部、统计局、外汇局、沪深交易所、中证指数、基金公司及车企公告；证监会访问受限。中国AI法律草案全文于12月31日公布，不作为本期新增。",
+    "国际金融核查日本央行、英国央行、IMF、EIA、IEA、LBMA及世界黄金协会，欧央行与OPEC入口访问受限。",
+    "国际政治与军事核查白宫、USTR、OFAC、外交部、联合国、北约、IMO及以军声明，经路透、美联社交叉核对；美国国防部门、CENTCOM、印太司令部、中国国防部、UKMTO等访问受限。",
+    "follow-builders三源生成于1月1日14:29（北京时间），距截止约19小时；X有窗口内原帖，播客未见窗口内新单集，博客为空，已补查官方发布和英文报道。",
+    "部分科技与政治入口受限，包括AWS、xAI旧站、特斯拉、博通、台积电、ASML、美国国务院、BIS及联邦公报页面；国会芯片管制法案最终成法状态未核实，不采用预告。",
+    "DXY缺可核验正式读数；LBMA黄金PM最后基准12月30日，EIA现货WTI仅更新至12月29日，CME最新结算未核实。NDX采用FRED发布的Nasdaq数据，非盘中估值。"
+  ]
+}
